@@ -5,6 +5,17 @@ All notable changes to the Scores app will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.20.0] - 2026-12-07
+
+A new playback screen and a more accurate engine. This version collects the 0.11.x series:
+
+- **Playback bar** redesigned in Nextcloud's style: Play/Pause as the primary button, the score's name and format, a clickable progress bar, measure counter, BPM and volume that apply while you type, zoom also during playback
+- **Library** opens from the button left of Play and closes by itself when a score is opened, so the score gets the whole width
+- **Mixer** with the name of each part and Solo/Mute toggles; parts start at the same level
+- **Phones**: 44 px controls, two-row bar, iPhone audio also in Silent mode
+- **Score**: the page follows the cursor through the whole score; the score fits any window width; brass valve fingerings in one row; symbols in part names (B♭)
+- Per-score address (#/file/<id>), Help for everyone, translated messages
+
 ## [0.11.8] - 2026-12-07
 
 ### Changed
