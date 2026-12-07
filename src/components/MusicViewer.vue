@@ -637,7 +637,7 @@ export default {
 			const systemTop = box.top - viewer.getBoundingClientRect().top + viewer.scrollTop
 			if (lastSystemTop !== null && Math.abs(systemTop - lastSystemTop) < 2) return
 			lastSystemTop = systemTop
-			const target = Math.max(0, systemTop - 8)
+			const target = Math.max(0, systemTop - 40) // leave room for notes and marks above the staff
 			if (Math.abs(viewer.scrollTop - target) > 2) viewer.scrollTo({ top: target, behavior: 'smooth' })
 		}
 
