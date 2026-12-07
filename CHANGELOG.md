@@ -5,6 +5,26 @@ All notable changes to the Scores app will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.11.2] - 2026-12-07
+
+Redesign of the playback screen, after a design review (Nextcloud look, phones first).
+
+### Changed
+- **Playback bar**: Play/Pause as the primary button; the open score's name and format above a larger progress bar; time and measure; labelled BPM and Volume fields; mixer, zoom and full screen grouped on the right
+- **Mixer**: one row per part with the instrument's name and explicit **Solo** and **Mute** toggles, in score order (it showed P/S/M letters); several parts can be soloed together
+- **Phones**: 44 px controls on touch screens, the bar on two rows that use the full width (the menu button only takes the corner of the first row), 16 px fields so iOS does not zoom the page, no full screen button where the browser cannot do it (iPhone)
+- **Fingerings**: valve numbers written as staff text (e.g. trumpet parts), often repeated, were stacked into towers over the music: they become fingerings, drawn in one small row above the notes
+- The sidebar shows the format when two scores have the same name, and long names keep their beginning and end
+- The open score has its own address (`#/file/<id>`): reload, back button and links reopen it; the browser tab shows its name
+- Help: in the sidebar for everyone (the folders setting stays for administrators); texts describe the real controls; credits moved into Help; the start screen offers "Open the library" on small screens
+- The score sits on the theme's background as a white sheet; the cursor takes the theme's primary colour; Nextcloud 9 button variants (primary buttons were drawn as secondary)
+
+### Fixed
+- Opening Help stopped the player and lost the position and the mixer
+- A click on the progress bar now moves to that point
+- MuseScore part names such as "BaccidentalFlat Trumpet" are shown as "B♭ Trumpet"
+- Error messages are translated; accessible names, pressed states and focus outlines for all controls
+
 ## [0.11.1] - 2026-12-07
 
 ### Fixed

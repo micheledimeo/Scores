@@ -55,10 +55,10 @@
 								<NcAppNavigationItem
 									v-if="expandedFolders.has(folder.id)" v-for="file in folder.files"
 									:key="'file-' + file.id"
-									:name="formatFileNameForDisplay(file.name, true)"
+									:name="fileLabel(file, folder.files)"
 									:active="currentFile && currentFile.id === file.id"
 									class="file-in-folder"
-									:title="getFileNameWithoutExtension(file.name)"
+									:title="file.name"
 									@click.stop="loadFile(file.id)">
 									<template #icon>
 										<MusicNote :size="20" :class="{ 'musescore-icon': isMuseScoreFile(file.name) }" />
@@ -71,7 +71,8 @@
 						<NcAppNavigationItem
 							v-for="file in filteredFiles"
 							:key="'rootfile-' + file.id"
-							:name="getFileNameWithoutExtension(file.name)"
+							:name="fileLabel(file, filteredFiles)"
+							:title="file.name"
 							:active="currentFile && currentFile.id === file.id"
 							class="file-item"
 							@click="loadFile(file.id)">
@@ -82,22 +83,19 @@
 					</ul>
 				</template>
 
-				<!-- Settings button in footer -->
+				<!-- Footer: help for everyone, scores folders for administrators -->
 				<template #footer>
 					<NcAppNavigationItem
-						v-if="!isAdmin"
-						:name="t('scores', 'Scores Folders')"
-						:title="t('scores', 'Scores Folders')"
-						@click="showWelcomeInfo">
+						:name="t('scores', 'Help')"
+						@click="(event) => { event?.preventDefault?.(); openReadmeModal() }">
 						<template #icon>
-							<Cog :size="20" />
+							<InformationOutline :size="20" />
 						</template>
 					</NcAppNavigationItem>
 					<NcAppNavigationItem
-						v-else
+						v-if="isAdmin"
 						:name="t('scores', 'Scores Folders')"
-						:title="t('scores', 'Scores Folders')"
-						@click="openSettingsModal">
+						@click="(event) => { event?.preventDefault?.(); openSettingsModal() }">
 						<template #icon>
 							<Cog :size="20" />
 						</template>
@@ -113,7 +111,7 @@
 					<template #name>
 						<div class="welcome-title-with-icon">
 							<span>Scores</span>
-							<NcButton type="tertiary"
+							<NcButton variant="tertiary"
 								:aria-label="t('scores', 'Help')"
 								@click="openReadmeModal">
 								<template #icon>
@@ -124,6 +122,12 @@
 					</template>
 					<template #action>
 						<div class="welcome-info-container">
+							<NcButton class="open-library" variant="primary" @click="openLibrary">
+								<template #icon>
+									<FolderIcon :size="20" />
+								</template>
+								{{ t('scores', 'Open the library') }}
+							</NcButton>
 							<div class="quick-tips">
 								<h4>{{ t('scores', 'Quick Tips') }}</h4>
 								<ul>
@@ -131,15 +135,9 @@
 									<li><span class="tip-key"><kbd>F</kbd></span><span class="tip-desc">{{ t('scores', 'Return to start') }}</span></li>
 									<li><span class="tip-key"><kbd>←</kbd> <kbd>→</kbd></span><span class="tip-desc">{{ t('scores', 'Navigate between measures') }}</span></li>
 									<li><span class="tip-key"><kbd>↑</kbd> <kbd>↓</kbd></span><span class="tip-desc">{{ t('scores', 'Zoom in / out') }}</span></li>
-									<li><span class="tip-desc">{{ t('scores', 'Adjust BPM and Vol in the playback bar.') }}<br>{{ t('scores', 'MuseScore files (.mscz, .mscx) are converted automatically.') }}<br>{{ t('scores', 'Use the Files app to upload new scores and manage sharing.') }}</span></li>
+									<li><span class="tip-key"><kbd>L</kbd></span><span class="tip-desc">{{ t('scores', 'Loop playback') }}</span></li>
+									<li><span class="tip-key"><kbd>M</kbd></span><span class="tip-desc">{{ t('scores', 'Show / hide the mixer') }}</span></li>
 								</ul>
-							</div>
-							<div class="license-info">
-								<h4>{{ t('scores', 'Credits & License') }}</h4>
-								<p class="license-credits">
-									Scores is licensed under <a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener noreferrer" class="osmd-link">AGPL-3.0-or-later</a>.<br>
-									Scores uses: <a href="https://github.com/opensheetmusicdisplay/opensheetmusicdisplay" target="_blank" rel="noopener noreferrer" class="osmd-link">OpenSheetMusicDisplay (OSMD)</a> Copyright © 2019 PhonicScore - BSD-3-Clause License, <a href="https://github.com/musescore/webmscore" target="_blank" rel="noopener noreferrer" class="osmd-link">webmscore</a> for MuseScore file conversion Copyright © Musescore - GPL-3.0 License.
-								</p>
 							</div>
 						</div>
 					</template>
@@ -153,7 +151,7 @@
 						<div class="settings-section">
 							<div class="settings-header">
 								<label>{{ t('scores', 'Scores Folders') }}</label>
-								<NcButton type="tertiary"
+								<NcButton variant="tertiary"
 									:aria-label="t('scores', 'Help')"
 									@click="openReadmeModal">
 									<template #icon>
@@ -174,7 +172,7 @@
 									<FolderIcon :size="16" />
 									<span class="folder-path-text">{{ path || '/' }}</span>
 									<NcButton
-										type="error"
+										variant="error"
 										@click="removeFolderPath(index)">
 										<template #icon>
 											<span class="icon-delete"></span>
@@ -187,7 +185,7 @@
 							<div class="folder-input-group">
 								<NcButton
 									@click="showFolderBrowser"
-									type="primary">
+									variant="primary">
 									<template #icon>
 										<FolderIcon :size="20" />
 									</template>
@@ -212,11 +210,11 @@
 						</div>
 
 						<div class="modal-footer">
-							<NcButton type="secondary" @click="closeSettingsModal">
+							<NcButton variant="secondary" @click="closeSettingsModal">
 								{{ t('scores', 'Cancel') }}
 							</NcButton>
 							<NcButton
-								type="primary"
+								variant="primary"
 								:disabled="savingSettings || !hasPathsChanged"
 								@click="saveScoresFolder">
 								<template #icon>
@@ -266,7 +264,7 @@
 								@dblclick="navigateToFolder(folder.path)">
 								<FolderIcon :size="20" />
 								<span class="folder-name-browser">{{ folder.name }}</span>
-								<NcButton type="tertiary" @click="selectFolder(folder.path)">
+								<NcButton variant="tertiary" @click="selectFolder(folder.path)">
 									{{ t('scores', 'Select') }}
 								</NcButton>
 							</div>
@@ -278,10 +276,10 @@
 								<span>{{ currentBrowserPath || t('scores', '(root)') }}</span>
 							</div>
 							<div class="modal-actions">
-								<NcButton type="secondary" @click="closeFolderBrowser">
+								<NcButton variant="secondary" @click="closeFolderBrowser">
 									{{ t('scores', 'Cancel') }}
 								</NcButton>
-								<NcButton type="primary" @click="confirmFolderSelection">
+								<NcButton variant="primary" @click="confirmFolderSelection">
 									<template #icon>
 										<span class="icon-checkmark"></span>
 									</template>
@@ -311,13 +309,13 @@
 							<p>{{ t('scores', 'When you open Scores, you\'ll see your music library in the left sidebar. All your music files are automatically organized by folders. Click on any score to open it and view the sheet music. The app will display the notation with professional quality rendering, just like you would see in printed sheet music.') }}</p>
 
 							<h4>{{ t('scores', 'Playing Your Scores') }}</h4>
-							<p>{{ t('scores', 'Once you have a score open, you can play it back using the playback controls at the bottom of the screen. Press the play button or hit the Space bar on your keyboard to start playback. The app will highlight the current measure being played, making it easy to follow along. You can pause at any time by pressing Space again, or return to the beginning by pressing the F key.') }}</p>
+							<p>{{ t('scores', 'Once a score is open, use the playback bar above it. Press Play or the Space bar to start: the cursor follows the music in the score. Press Space again to pause, or F to return to the beginning. Click anywhere on the progress bar to jump to that point.') }}</p>
 
 							<h4>{{ t('scores', 'Adjusting Playback') }}</h4>
-							<p>{{ t('scores', 'The playback bar at the bottom gives you full control over how your music sounds. Playback starts at the tempo written in the score and follows its tempo changes, repeats and dynamics; set the BPM anywhere from 20 to 300 to practice at your own pace. The volume slider lets you control the overall loudness. Click the mixer icon to play, solo or mute each instrument of your score.') }}</p>
+							<p>{{ t('scores', 'Playback starts at the tempo written in the score and follows its tempo changes, repeats and dynamics. Change the BPM (20 to 300) to practise at your own pace, also while playing, and set the overall loudness in the Volume field. Open the mixer to hear only some parts (Solo) or to silence a part and play it yourself (Mute).') }}</p>
 
 							<h4>{{ t('scores', 'Navigation and Viewing') }}</h4>
-							<p>{{ t('scores', 'Use the arrow keys on your keyboard to move through your score: left and right arrows jump between measures, while up and down arrows zoom in and out. You can also click directly on any measure to jump to that point in the score. The zoom controls help you see details clearly or get an overview of the entire page.') }}</p>
+							<p>{{ t('scores', 'Use the arrow keys to move through your score: left and right jump between measures, up and down zoom in and out. The zoom and full screen buttons are on the right of the playback bar.') }}</p>
 
 							<h4>{{ t('scores', 'Organizing Your Music') }}</h4>
 							<p>{{ t('scores', 'The sidebar search box lets you quickly find any score by name. Just start typing and the list will filter in real-time. To add new scores to your library, use the Nextcloud Files app to upload MusicXML or MuseScore files. The app automatically detects and adds them to your library. You can organize your scores into folders and they will appear in the sidebar organized by those folders.') }}</p>
@@ -334,11 +332,19 @@
 								<li><strong>MuseScore</strong> (.mscz, .mscx) - {{ t('scores', 'Automatic conversion, full playback') }}</li>
 							</ul>
 						</div>
+
+						<div class="readme-section">
+							<h3>{{ t('scores', 'Credits & License') }}</h3>
+							<p class="license-credits">
+								Scores is licensed under <a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener noreferrer">AGPL-3.0-or-later</a>.<br>
+								Scores uses <a href="https://github.com/opensheetmusicdisplay/opensheetmusicdisplay" target="_blank" rel="noopener noreferrer">OpenSheetMusicDisplay (OSMD)</a>, Copyright © 2019 PhonicScore, BSD-3-Clause License; <a href="https://github.com/musescore/webmscore" target="_blank" rel="noopener noreferrer">webmscore</a> for MuseScore file conversion, Copyright © MuseScore, GPL-3.0 License; and the <a href="https://github.com/gleitz/midi-js-soundfonts" target="_blank" rel="noopener noreferrer">MusyngKite soundfont</a> for the instrument sounds.
+							</p>
+						</div>
 					</div>
 				</NcModal>
 
 				<!-- Skeleton screen while loading -->
-				<div v-else-if="loading" class="skeleton-screen">
+				<div v-if="loading" class="skeleton-screen">
 					<div class="skeleton-header">
 						<div class="skeleton-title"></div>
 						<div class="skeleton-controls"></div>
@@ -474,7 +480,7 @@ export default {
 				folderStructure.value = response.data
 				filterFiles()
 			} catch (error) {
-				showError('Failed to load music files')
+				showError(t('scores', 'Failed to load music files'))
 				console.error(error)
 			} finally {
 				loading.value = false
@@ -574,7 +580,40 @@ export default {
 			return nameWithoutExt
 		}
 
-		const loadFile = async (fileId) => {
+		/**
+		 * Sidebar label: name without extension; the format is added when two scores share the
+		 * same name; long names keep their beginning and their end ("Addio Lugano… 2V_Sib_Mib")
+		 */
+		const fileLabel = (file, siblings = []) => {
+			const base = getFileNameWithoutExtension(file.name)
+			const twins = siblings.filter(f => getFileNameWithoutExtension(f.name) === base).length > 1
+			const format = twins ? ' · ' + (file.name.split('.').pop() || '').toLowerCase() : ''
+			const max = 34
+			const text = base.length > max ? base.slice(0, 14) + '…' + base.slice(-(max - 15)) : base
+			return text + format
+		}
+
+		// The open score is part of the address (#/file/<id>): reload, back button and links work
+		const baseTitle = document.title
+		const fileIdFromHash = () => {
+			const match = window.location.hash.match(/^#\/file\/(\d+)$/)
+			return match ? Number(match[1]) : null
+		}
+		const handlePopState = () => {
+			// a click on a navigation entry (href="#") is not a history step: ignore it
+			if (window.location.href.endsWith('#')) return
+			const id = fileIdFromHash()
+			if (id && currentFile.value?.id !== id) loadFile(id, { fromHistory: true })
+			else if (!id && currentFile.value) showWelcomeInfo({ fromHistory: true })
+		}
+
+		/** Small screens: open Nextcloud's navigation, where the library is */
+		const openLibrary = () => {
+			const toggleButton = document.querySelector('.app-navigation-toggle')
+			if (toggleButton?.getAttribute('aria-expanded') !== 'true') toggleButton?.click()
+		}
+
+		const loadFile = async (fileId, { fromHistory = false } = {}) => {
 			try {
 				loading.value = true
 				const response = await axios.get(generateUrl('/apps/scores/api/file/{fileId}', { fileId }))
@@ -584,6 +623,10 @@ export default {
 					content: response.data.content,
 					mimeType: response.data.mimeType,
 					size: response.data.size
+				}
+				document.title = `${getFileNameWithoutExtension(response.data.name)} - ${baseTitle}`
+				if (!isPublicShare.value && !fromHistory && fileIdFromHash() !== fileId) {
+					window.history.pushState(null, '', `#/file/${fileId}`)
 				}
 
 				// Close sidebar on mobile after selecting a file
@@ -599,7 +642,7 @@ export default {
 					}, 0)
 				}
 			} catch (error) {
-				showError('Failed to load file')
+				showError(t('scores', 'Failed to load file'))
 				console.error(error)
 			} finally {
 				loading.value = false
@@ -610,11 +653,13 @@ export default {
 			isPlaying.value = playing
 		}
 
-		const showWelcomeInfo = () => {
-			// Mostra la Welcome screen (nessun file caricato)
+		const showWelcomeInfo = ({ fromHistory = false } = {}) => {
+			// back to the welcome screen (no score open)
 			currentFile.value = null
 			loading.value = false
 			showWelcomeScreen.value = true
+			document.title = baseTitle
+			if (!fromHistory && fileIdFromHash()) window.history.pushState(null, '', window.location.pathname + window.location.search)
 		}
 
 		// Admin settings functions
@@ -712,7 +757,7 @@ export default {
 					closeSettingsModal()
 				}, 2000)
 			} catch (error) {
-				settingsError.value = error.response?.data?.error || 'Failed to save settings'
+				settingsError.value = error.response?.data?.error || t('scores', 'Failed to save settings')
 				setTimeout(() => {
 					settingsError.value = ''
 				}, 5000)
@@ -752,7 +797,7 @@ export default {
 				browserFolders.value = response.data.folders
 				currentBrowserPath.value = response.data.currentPath
 			} catch (error) {
-				showError('Failed to load folders')
+				showError(t('scores', 'Failed to load folders'))
 				console.error(error)
 			} finally {
 				loadingFolders.value = false
@@ -799,7 +844,14 @@ export default {
 					await loadScoresFolder()
 				}
 				await loadFiles()
+				const id = fileIdFromHash()
+				if (id) await loadFile(id, { fromHistory: true })
+				window.addEventListener('popstate', handlePopState)
 			}
+		})
+
+		onBeforeUnmount(() => {
+			window.removeEventListener('popstate', handlePopState)
 		})
 
 		return {
@@ -850,6 +902,8 @@ export default {
 			getFileNameWithoutExtension,
 			isMuseScoreFile,
 			formatFileNameForDisplay,
+			fileLabel,
+			openLibrary,
 			getFolderFileCount,
 			getTotalFileCount,
 			handlePlaybackStateChange,
@@ -1068,9 +1122,6 @@ export default {
 	flex: 1;
 }
 
-.quick-tips li:nth-child(4) {
-	margin-bottom: 8px;
-}
 
 .quick-tips kbd {
 	background-color: var(--color-main-background);
@@ -1105,6 +1156,24 @@ export default {
 .welcome-title-with-icon button {
 	grid-column: 3;
 	justify-self: start;
+}
+
+/* Small screens: the library is behind Nextcloud's navigation toggle; keyboard tips are
+   useless on touch screens */
+.open-library {
+	display: none !important;
+}
+
+@media (max-width: 1024px) {
+	.open-library {
+		display: inline-flex !important;
+	}
+}
+
+@media (max-width: 768px), (pointer: coarse) {
+	.welcome-info-container .quick-tips {
+		display: none;
+	}
 }
 
 /* Welcome info container */
@@ -1435,7 +1504,7 @@ export default {
 	max-height: 85vh;
 	display: flex;
 	flex-direction: column;
-	animation: slideUp 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+	animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 /* Modal Header */
@@ -1665,7 +1734,6 @@ export default {
 	padding: 10px 14px;
 	background-color: var(--color-background-dark);
 	border-radius: var(--border-radius);
-	border-left: 3px solid var(--color-primary-element);
 }
 
 .current-selection strong {
@@ -2421,7 +2489,6 @@ li.file-in-folder [class*="entry"] {
 	padding: 16px;
 	background-color: var(--color-background-hover);
 	border-radius: 8px;
-	border-left: 3px solid var(--color-primary-element);
 }
 
 .license-section p {

@@ -1,199 +1,212 @@
 <template>
 	<div class="music-viewer">
-		<!-- Compact playback controls bar -->
+		<!-- Playback bar: transport · position · tempo/volume · view; the mixer opens below it -->
 		<div class="playback-controls">
-			<div class="control-group">
-				<!-- Play button -->
+			<!-- Nextcloud's navigation toggle sits over this corner: keep it free on the first row only -->
+			<span class="nav-toggle-space" aria-hidden="true" />
+			<div class="transport" role="group" :aria-label="t('scores', 'Playback')">
 				<NcButton
 					v-if="!isPlaying"
-					type="primary"
+					variant="primary"
 					:disabled="!isLoaded || isInitializing"
-					@click="play"
-					:aria-label="'Play'"
-					:title="'Play (Space)'">
+					:aria-label="t('scores', 'Play')"
+					:title="t('scores', 'Play') + ' (Space)'"
+					@click="play">
 					<template #icon>
-						<Play :size="20" />
+						<NcLoadingIcon v-if="isInitializing" :size="20" />
+						<Play v-else :size="20" />
 					</template>
 				</NcButton>
-
-				<!-- Pause button -->
 				<NcButton
-					v-if="isPlaying"
-					:disabled="!isLoaded || isInitializing"
-					@click="pause"
-					:aria-label="'Pause'"
-					:title="'Pause (Space)'">
+					v-else
+					variant="primary"
+					:aria-label="t('scores', 'Pause')"
+					:title="t('scores', 'Pause') + ' (Space)'"
+					@click="pause">
 					<template #icon>
 						<Pause :size="20" />
 					</template>
 				</NcButton>
-
-				<!-- Stop button -->
 				<NcButton
+					variant="tertiary"
 					:disabled="!isLoaded || isInitializing || (!isPlaying && currentTime === 0)"
-					@click="stop"
-					:aria-label="'Stop'"
-					:title="'Stop'">
+					:aria-label="t('scores', 'Stop')"
+					:title="t('scores', 'Stop')"
+					@click="stop">
 					<template #icon>
 						<Stop :size="20" />
 					</template>
 				</NcButton>
-
-				<!-- Loop button -->
 				<NcButton
+					:variant="loopEnabled ? 'secondary' : 'tertiary'"
+					:class="{ 'is-on': loopEnabled }"
 					:disabled="!isLoaded || isInitializing"
-					@click="toggleLoop"
-					:class="{ 'loop-active': loopEnabled }"
-					:aria-label="loopEnabled ? 'Loop enabled' : 'Loop disabled'"
-					:title="(loopEnabled ? 'Loop enabled (L)' : 'Loop disabled (L)')">
+					:aria-label="t('scores', 'Loop')"
+					:aria-pressed="loopEnabled ? 'true' : 'false'"
+					:title="t('scores', 'Loop') + ' (L)'"
+					@click="toggleLoop">
 					<template #icon>
 						<Repeat :size="20" />
 					</template>
 				</NcButton>
+			</div>
 
-				<!-- Mixer toggle button -->
+			<div class="position">
+				<div class="position__title" :title="fileName">
+					<span class="position__name">{{ scoreName }}</span>
+					<span class="position__format">{{ formatLabel }}</span>
+				</div>
+				<div
+					class="position__bar"
+					role="slider"
+					tabindex="0"
+					:aria-label="t('scores', 'Playback position')"
+					aria-valuemin="0"
+					:aria-valuemax="Math.round(totalDuration)"
+					:aria-valuenow="Math.round(currentTime)"
+					:aria-valuetext="`${formatTime(currentTime)} / ${formatTime(totalDuration)}`"
+					@click="seekFromPointer">
+					<div class="position__fill" :style="{ width: progressPercent + '%' }" />
+				</div>
+				<div class="position__time">
+					<span>{{ formatTime(currentTime) }} / {{ formatTime(totalDuration) }}</span>
+					<span class="position__measure">
+						<span class="position__measure-label">{{ t('scores', 'Measure') }}</span>
+						{{ currentMeasure + 1 }}/{{ totalMeasures }}
+					</span>
+				</div>
+			</div>
+
+			<div class="fields">
+				<label class="field" for="scores-tempo">
+					<span class="field__label">BPM</span>
+					<input
+						id="scores-tempo"
+						v-model.number="tempo"
+						type="number"
+						inputmode="numeric"
+						:min="TEMPO_MIN"
+						:max="TEMPO_MAX"
+						step="1"
+						class="field__input"
+						:title="t('scores', 'Tempo in beats per minute')"
+						:disabled="!isLoaded || isInitializing"
+						@change="updateTempo"
+						@keyup.enter="updateTempo">
+				</label>
+				<label class="field" for="scores-volume">
+					<span class="field__label field__label--text">{{ t('scores', 'Volume') }}</span>
+					<VolumeHigh class="field__label field__label--icon" :size="20" aria-hidden="true" />
+					<input
+						id="scores-volume"
+						v-model.number="volume"
+						type="number"
+						inputmode="numeric"
+						min="0"
+						max="100"
+						step="1"
+						class="field__input"
+						:disabled="!isLoaded || isInitializing"
+						@change="updateVolume"
+						@keyup.enter="updateVolume">
+				</label>
+			</div>
+
+			<div class="view" role="group" :aria-label="t('scores', 'View')">
 				<NcButton
+					:variant="showMixer ? 'secondary' : 'tertiary'"
+					:class="{ 'is-on': showMixer }"
 					:disabled="!isLoaded || isInitializing || mixerChannels.length === 0"
-					@click="toggleMixer"
-					:class="{ 'mixer-active': showMixer }"
-					:aria-label="showMixer ? 'Hide mixer' : 'Show mixer'"
-					:title="(showMixer ? 'Hide mixer (M)' : 'Show mixer (M)')">
+					:aria-label="t('scores', 'Mixer')"
+					:aria-pressed="showMixer ? 'true' : 'false'"
+					aria-controls="scores-mixer"
+					:title="t('scores', 'Mixer') + ' (M)'"
+					@click="toggleMixer">
 					<template #icon>
 						<Tune :size="20" />
 					</template>
 				</NcButton>
+				<NcButton
+					variant="tertiary"
+					:disabled="!isLoaded"
+					:aria-label="t('scores', 'Zoom out')"
+					:title="t('scores', 'Zoom out') + ' (↓)'"
+					@click="zoomOut">
+					<template #icon>
+						<MagnifyMinusOutline :size="20" />
+					</template>
+				</NcButton>
+				<span class="view__zoom" aria-live="polite">{{ Math.round(zoomLevel * 100) }}%</span>
+				<NcButton
+					variant="tertiary"
+					:disabled="!isLoaded"
+					:aria-label="t('scores', 'Zoom in')"
+					:title="t('scores', 'Zoom in') + ' (↑)'"
+					@click="zoomIn">
+					<template #icon>
+						<MagnifyPlusOutline :size="20" />
+					</template>
+				</NcButton>
+				<NcButton
+					v-if="fullscreenSupported"
+					variant="tertiary"
+					:disabled="!isLoaded"
+					:aria-label="isFullscreen ? t('scores', 'Exit full screen') : t('scores', 'Full screen')"
+					:title="isFullscreen ? t('scores', 'Exit full screen') : t('scores', 'Full screen')"
+					@click="toggleFullscreen">
+					<template #icon>
+						<Fullscreen v-if="!isFullscreen" :size="20" />
+						<FullscreenExit v-else :size="20" />
+					</template>
+				</NcButton>
 			</div>
 
-		<!-- Progress bar -->
-		<div class="progress-section">
-			<div class="progress-bar">
-				<div class="progress-fill" :style="{ width: progressPercent + '%' }"></div>
-			</div>
-			<div class="time-display">
-				<span>{{ formatTime(currentTime) }}</span>
-				<span class="separator">/</span>
-				<span>{{ formatTime(totalDuration) }}</span>
-				<span class="measure-separator">•</span>
-				<span class="measure-display">{{ currentMeasure + 1 }}/{{ totalMeasures }}</span>
+			<!-- Mixer: one row per part, in score order -->
+			<div
+				v-if="showMixer && mixerChannels.length > 0"
+				id="scores-mixer"
+				class="mixer"
+				role="group"
+				:aria-label="t('scores', 'Mixer')">
+				<div
+					v-for="(channel, idx) in mixerChannels"
+					:key="channel.index"
+					class="mixer__part"
+					:class="{ 'is-silent': !isAudible(channel) }">
+					<span class="mixer__name" :title="channel.name">{{ channel.name || t('scores', 'Part {number}', { number: idx + 1 }) }}</span>
+					<NcButton
+						:variant="channel.state === 'solo' ? 'primary' : 'tertiary'"
+						:disabled="!isLoaded || isInitializing"
+						:aria-label="t('scores', 'Solo: {part}', { part: channel.name || idx + 1 })"
+						:aria-pressed="channel.state === 'solo' ? 'true' : 'false'"
+						:title="t('scores', 'Play only this part')"
+						@click="toggleSolo(idx)">
+						<template #icon>
+							<Headphones :size="18" />
+						</template>
+						{{ t('scores', 'Solo') }}
+					</NcButton>
+					<NcButton
+						:variant="channel.state === 'mute' ? 'error' : 'tertiary'"
+						:disabled="!isLoaded || isInitializing"
+						:aria-label="t('scores', 'Mute: {part}', { part: channel.name || idx + 1 })"
+						:aria-pressed="channel.state === 'mute' ? 'true' : 'false'"
+						:title="t('scores', 'Silence this part')"
+						@click="toggleMute(idx)">
+						<template #icon>
+							<VolumeOff :size="18" />
+						</template>
+						{{ t('scores', 'Mute') }}
+					</NcButton>
+				</div>
 			</div>
 		</div>
-
-		<!-- Tempo and Volume controls grouped -->
-		<div class="tempo-volume-group">
-			<!-- Tempo control -->
-			<div class="tempo-control">
-				<span class="unit-label">BPM</span>
-				<input
-					id="tempo-input"
-					v-model.number="tempo"
-					type="number"
-					:min="TEMPO_MIN"
-					:max="TEMPO_MAX"
-					step="1"
-					class="tempo-input"
-					:disabled="!isLoaded || isInitializing"
-					@change="updateTempo"
-					@keyup.enter="updateTempo">
-				<input
-					id="tempo-slider"
-					v-model.number="tempo"
-					type="range"
-					:min="TEMPO_MIN"
-					:max="TEMPO_MAX"
-					step="1"
-					class="tempo-slider"
-					:disabled="!isLoaded || isInitializing"
-					@input="updateTempo">
-			</div>
-
-			<!-- Volume control -->
-			<div class="volume-control">
-				<span class="unit-label">VOL</span>
-				<input
-					id="volume-input"
-					v-model.number="volume"
-					type="number"
-					min="0"
-					max="100"
-					step="1"
-					class="volume-input"
-					:disabled="!isLoaded || isInitializing"
-					@change="updateVolume"
-					@keyup.enter="updateVolume">
-				<input
-					id="volume-slider"
-					v-model.number="volume"
-					type="range"
-					min="0"
-					max="100"
-					step="1"
-					class="volume-slider"
-					:disabled="!isLoaded || isInitializing"
-					@input="updateVolume">
-			</div>
-		</div>
-
-		<!-- Zoom controls -->
-		<div class="zoom-controls">
-			<NcButton
-				:disabled="!isLoaded"
-				@click="zoomIn"
-				:aria-label="'Zoom in'"
-				:title="'Zoom in (↑)'">
-				<template #icon>
-					<MagnifyPlusOutline :size="20" />
-				</template>
-			</NcButton>
-
-			<span class="zoom-level">{{ Math.round(zoomLevel * 100) }}%</span>
-
-			<NcButton
-				:disabled="!isLoaded"
-				@click="zoomOut"
-				:aria-label="'Zoom out'"
-				:title="'Zoom out (↓)'">
-				<template #icon>
-					<MagnifyMinusOutline :size="20" />
-				</template>
-			</NcButton>
-
-			<NcButton
-				:disabled="!isLoaded"
-				@click="toggleFullscreen"
-				:aria-label="isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'"
-				:title="isFullscreen ? 'Exit fullscreen (Esc)' : 'Enter fullscreen'">
-				<template #icon>
-					<Fullscreen v-if="!isFullscreen" :size="20" />
-					<FullscreenExit v-else :size="20" />
-				</template>
-			</NcButton>
-		</div>
-
-		<!-- Mixer channels -->
-		<div v-if="showMixer && mixerChannels.length > 0" class="mixer-channels">
-			<button
-				v-for="(channel, idx) in [...mixerChannels].reverse()"
-				:key="idx"
-				:class="['channel-button', getChannelClass(channel.state)]"
-				:disabled="!isLoaded || isInitializing"
-				:title="`${channel.name || 'Unknown'} - ${channel.state.toUpperCase()}`"
-				@click="toggleChannel(mixerChannels.length - 1 - idx)">
-				{{ getChannelLabel(channel.state) }}
-			</button>
-		</div>
-	</div>
 
 		<!-- Sheet viewer -->
 		<div class="sheet-viewer">
-			<!-- Debug info panel for mobile (iOS audio troubleshooting) - temporarily hidden -->
-			<!-- <div v-if="debugInfo.length > 0" class="debug-panel">
-				<div class="debug-header">Audio Debug Info:</div>
-				<div v-for="(msg, idx) in debugInfo" :key="idx" class="debug-line">{{ msg }}</div>
-			</div> -->
-
 			<div v-if="loading" class="loading-spinner">
 				<NcLoadingIcon :size="64" />
-				<p>Loading score...</p>
+				<p>{{ t('scores', 'Loading score…') }}</p>
 			</div>
 			<div
 				v-if="!loading"
@@ -210,20 +223,22 @@
 					<h3>{{ quickTipsTitle }}</h3>
 					
 					<div class="tip-item">
-						<span class="tip-icon">⌨️</span>
+						<span class="tip-icon" aria-hidden="true"><Keyboard :size="24" /></span>
 						<div class="tip-text">
 							<strong>{{ keyboardShortcutsTitle }}</strong>
 							<ul>
 								<li><kbd>Space</kbd> - {{ playPauseText }}</li>
 								<li><kbd>←</kbd> <kbd>→</kbd> - {{ navigateMeasuresText }}</li>
 								<li><kbd>↑</kbd> <kbd>↓</kbd> - {{ zoomText }}</li>
-						<li><kbd>F</kbd> - {{ fullscreenText }}</li>
+								<li><kbd>F</kbd> - {{ fullscreenText }}</li>
+								<li><kbd>L</kbd> - {{ t('scores', 'Loop playback') }}</li>
+								<li><kbd>M</kbd> - {{ t('scores', 'Show / hide the mixer') }}</li>
 							</ul>
 						</div>
 					</div>
 					
 					<div class="tip-item">
-						<span class="tip-icon">🎵</span>
+						<span class="tip-icon" aria-hidden="true"><PlayCircleOutline :size="24" /></span>
 						<div class="tip-text">
 							<strong>{{ playbackControlsTitle }}</strong>
 							<p>{{ playbackControlsDesc }}</p>
@@ -231,7 +246,7 @@
 					</div>
 					
 					<div class="tip-item">
-						<span class="tip-icon">🔍</span>
+						<span class="tip-icon" aria-hidden="true"><MagnifyPlusOutline :size="24" /></span>
 						<div class="tip-text">
 							<strong>{{ zoomTitle }}</strong>
 							<p>{{ zoomDesc }}</p>
@@ -239,7 +254,7 @@
 					</div>
 					
 					<div class="tip-item">
-						<span class="tip-icon">🔄</span>
+						<span class="tip-icon" aria-hidden="true"><Repeat :size="24" /></span>
 						<div class="tip-text">
 							<strong>{{ loopModeTitle }}</strong>
 							<p>{{ loopModeDesc }}</p>
@@ -248,7 +263,7 @@
 				</div>
 				
 				<NcButton
-					type="primary"
+					variant="primary"
 					@click="closeWelcome">
 					{{ gotItText }}
 				</NcButton>
@@ -262,7 +277,7 @@
  * SPDX-FileCopyrightText: 2025 Michele <michele@ottoniascoppio.org>
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
-import { ref, onMounted, onBeforeUnmount, markRaw, watch, nextTick } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount, markRaw, watch, nextTick } from 'vue'
 import { showError } from '@nextcloud/dialogs/toast'
 import { translate as t } from '@nextcloud/l10n'
 
@@ -273,6 +288,7 @@ import { OpenSheetMusicDisplay } from 'opensheetmusicdisplay'
 import { buildTimeline } from '../playback/Timeline.js'
 import { ScorePlayer } from '../playback/ScorePlayer.js'
 import { isMuseScoreFile, convertToMusicXML } from '../utils/MuseScoreConverter'
+import { valveTextsToFingerings } from '../utils/ScoreFixes.js'
 
 import Play from 'vue-material-design-icons/Play.vue'
 import Pause from 'vue-material-design-icons/Pause.vue'
@@ -283,6 +299,11 @@ import MagnifyMinusOutline from 'vue-material-design-icons/MagnifyMinusOutline.v
 import Tune from 'vue-material-design-icons/Tune.vue'
 import Fullscreen from 'vue-material-design-icons/Fullscreen.vue'
 import FullscreenExit from 'vue-material-design-icons/FullscreenExit.vue'
+import Headphones from 'vue-material-design-icons/Headphones.vue'
+import VolumeOff from 'vue-material-design-icons/VolumeOff.vue'
+import VolumeHigh from 'vue-material-design-icons/VolumeHigh.vue'
+import Keyboard from 'vue-material-design-icons/Keyboard.vue'
+import PlayCircleOutline from 'vue-material-design-icons/PlayCircleOutline.vue'
 
 /** Mixer channel states, cycled Play -> Solo -> Mute -> Play */
 const InstrumentState = { PLAY: 'play', SOLO: 'solo', MUTE: 'mute' }
@@ -304,6 +325,12 @@ function decodeScoreContent(base64) {
 	return new TextDecoder('utf-8').decode(bytes)
 }
 
+/** The theme's primary colour (Nextcloud CSS variable), for the score cursor */
+function themePrimaryColor() {
+	const value = getComputedStyle(document.body).getPropertyValue('--color-primary-element').trim()
+	return value || '#00679e'
+}
+
 export default {
 	name: 'MusicViewer',
 	components: {
@@ -318,6 +345,11 @@ export default {
 		Tune,
 		Fullscreen,
 		FullscreenExit,
+		Headphones,
+		VolumeOff,
+		VolumeHigh,
+		Keyboard,
+		PlayCircleOutline,
 	},
 	props: {
 		fileContent: {
@@ -353,6 +385,8 @@ export default {
 		const tempo = ref(120)
 		const scoreTempo = ref(120) // the score's own initial tempo (quarter notes per minute)
 		const volume = ref(80)
+		// iPhone Safari cannot show an element in full screen: no button there
+		const fullscreenSupported = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled)
 		const isMobile = window.innerWidth <= 768
 		const zoomLevel = ref(isMobile ? 0.7 : 1.0)
 		const isFullscreen = ref(false)
@@ -382,7 +416,7 @@ export default {
 		const playbackControlsTitle = ref(t('scores', 'Playback Controls'))
 		const playbackControlsDesc = ref(t('scores', 'Use the control bar to play, pause, stop, and loop your music. Adjust tempo and volume as needed.'))
 		const zoomTitle = ref(t('scores', 'Zoom'))
-		const zoomDesc = ref(t('scores', 'Use arrow up/down buttons or keyboard shortcuts to zoom in and out of the score.'))
+		const zoomDesc = ref(t('scores', 'Use the zoom buttons or the ↑ and ↓ keys to zoom in and out of the score.'))
 		const loopModeTitle = ref(t('scores', 'Loop Mode'))
 		const loopModeDesc = ref(t('scores', 'Click the repeat button to enable continuous playback. The music will restart automatically when finished.'))
 		const gotItText = ref(t('scores', 'Got it!'))
@@ -439,7 +473,13 @@ export default {
 					drawingParameters: 'compacttight',
 					// OSMD's followCursor scrolls every ancestor (also Nextcloud's page): see followCursor()
 					followCursor: false,
+					// the cursor in the theme's primary colour
+					cursorsOptions: [{ type: 0, color: themePrimaryColor(), alpha: 0.35, follow: false }],
 				})
+				// fingerings in one small row above the staff (brass valve numbers, see ScoreFixes.js)
+				instance.EngravingRules.FingeringPosition = 0 // PlacementEnum.Above
+				instance.EngravingRules.FingeringPositionFromXML = false
+				instance.EngravingRules.FingeringTextSize = 1.2
 				osmd.value = markRaw(instance)
 
 				let xmlContent
@@ -451,6 +491,10 @@ export default {
 					xmlContent = decodeScoreContent(props.fileContent)
 				}
 
+				// compressed MusicXML (.mxl) is still a zip here: OSMD unpacks it itself
+				if (typeof xmlContent === 'string' && !xmlContent.startsWith('PK')) {
+					xmlContent = valveTextsToFingerings(xmlContent)
+				}
 				await osmd.value.load(xmlContent)
 				osmd.value.zoom = zoomLevel.value
 				osmd.value.render()
@@ -682,26 +726,53 @@ export default {
 			}
 		}
 
-		const toggleChannel = (arrayIndex) => {
-			const channel = mixerChannels.value[arrayIndex]
-			if (!channel) return
-			const next = { play: InstrumentState.SOLO, solo: InstrumentState.MUTE, mute: InstrumentState.PLAY }[channel.state] ?? InstrumentState.PLAY
-			mixerChannels.value = mixerChannels.value.map((c, i) => {
-				if (i === arrayIndex) return { ...c, state: next }
-				// only one soloist at a time
-				if (next === InstrumentState.SOLO && c.state === InstrumentState.SOLO) return { ...c, state: InstrumentState.PLAY }
-				return c
+		/** Solo: only the soloed parts sound (several parts can be soloed together) */
+		const toggleSolo = (arrayIndex) => {
+			mixerChannels.value = mixerChannels.value.map((c, i) => i !== arrayIndex ? c : {
+				...c,
+				state: c.state === InstrumentState.SOLO ? InstrumentState.PLAY : InstrumentState.SOLO,
 			})
 			applyMixer()
 		}
 
-		const getChannelClass = (state) => ({
-			play: 'channel-play',
-			solo: 'channel-solo',
-			mute: 'channel-mute',
-		}[state] ?? 'channel-play')
+		/** Mute: silence a part, e.g. to play it yourself over the others */
+		const toggleMute = (arrayIndex) => {
+			mixerChannels.value = mixerChannels.value.map((c, i) => i !== arrayIndex ? c : {
+				...c,
+				state: c.state === InstrumentState.MUTE ? InstrumentState.PLAY : InstrumentState.MUTE,
+			})
+			applyMixer()
+		}
 
-		const getChannelLabel = (state) => ({ play: 'P', solo: 'S', mute: 'M' }[state] ?? 'P')
+		const isAudible = (channel) => {
+			const soloActive = mixerChannels.value.some(c => c.state === InstrumentState.SOLO)
+			return soloActive ? channel.state === InstrumentState.SOLO : channel.state !== InstrumentState.MUTE
+		}
+
+		/** Name and format of the open score, for the playback bar */
+		const scoreName = computed(() => (props.fileName || '').replace(/\.(mxml|xml|musicxml|mxl|mscz|mscx)$/i, ''))
+		const formatLabel = computed(() => {
+			const name = (props.fileName || '').toLowerCase()
+			if (/\.msc[zx]$/.test(name)) return 'MuseScore'
+			if (name.endsWith('.mxl')) return t('scores', 'MusicXML, compressed')
+			return 'MusicXML'
+		})
+
+		/** Click on the progress bar: jump to that point of the score (start of the nearest step) */
+		const seekFromPointer = async (event) => {
+			if (!osmd.value) return
+			if (!player) await (preparePromise ?? initializePlayback())
+			if (!player || !timeline?.steps.length) return
+			const rect = event.currentTarget.getBoundingClientRect()
+			const fraction = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width))
+			const target = fraction * timeline.duration
+			const steps = timeline.steps
+			let step = 0
+			while (step + 1 < steps.length && steps[step + 1].time <= target) step++
+			await player.seek(step)
+			handleStep(step)
+			updateProgress()
+		}
 
 		const closeWelcome = () => {
 			showWelcome.value = false
@@ -894,9 +965,14 @@ export default {
 			stop,
 			toggleLoop,
 			toggleMixer,
-			toggleChannel,
-			getChannelClass,
-			getChannelLabel,
+			toggleSolo,
+			toggleMute,
+			isAudible,
+			scoreName,
+			formatLabel,
+			seekFromPointer,
+			fullscreenSupported,
+			t,
 			closeWelcome,
 			nextMeasure,
 			prevMeasure,
@@ -918,396 +994,285 @@ export default {
 	flex-direction: column;
 	height: 100vh;
 	min-height: 100vh;
+	margin: 0;
+	padding: 0;
 	background-color: var(--color-main-background);
 	overflow: hidden;
-	margin: 0 !important;
-	padding: 0 !important;
 }
 
-/* Compact playback controls */
+/* ---------------------------------------------------------------- playback bar --- */
+
 .playback-controls {
 	position: sticky;
 	top: 0;
-	width: 100%;
-	display: flex;
-	align-items: center;
-	justify-content: flex-end;
-	gap: 4px;
-	padding: 0 12px 3px 12px;
-	background-color: rgba(var(--color-main-background-rgb), 0.98);
-	backdrop-filter: blur(10px);
-	-webkit-backdrop-filter: blur(10px);
-	border-bottom: 1px solid var(--color-border);
-	flex-wrap: wrap;
 	z-index: 100;
-	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
-	min-height: 48px;
-	height: auto;
-	max-height: 144px;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 16px;
 	box-sizing: border-box;
+	width: 100%;
+	min-height: calc(var(--default-clickable-area, 34px) + 16px);
+	padding: 8px 12px;
+	background-color: var(--color-main-background);
+	border-bottom: 1px solid var(--color-border);
 }
 
+/* Touch screens: 44 px targets for every control of the bar */
+@media (pointer: coarse) {
+	.playback-controls {
+		--default-clickable-area: 44px;
+	}
+}
 
+.nav-toggle-space {
+	flex: 0 0 auto;
+	width: var(--default-clickable-area, 34px);
+	height: var(--default-clickable-area, 34px);
+	margin-inline-end: -8px;
+}
 
-.control-group {
+.transport,
+.view {
 	display: flex;
-	gap: 8px;
+	align-items: center;
+	gap: 4px;
 	flex: 0 0 auto;
 }
 
-.loop-active {
-	background-color: var(--color-primary-element) !important;
-	color: var(--color-primary-element-text) !important;
-}
-
-.loop-active:hover {
-	background-color: var(--color-primary-element-hover) !important;
-}
-
-/* Progress section */
-.progress-section {
-	width: auto;
-	min-width: 200px;
-	max-width: 200px;
+/* Position: title of the score, progress bar, time and measure */
+.position {
 	display: flex;
 	flex-direction: column;
-	gap: 2px;
-	margin-right: 16px;
-	justify-content: center;
-	align-items: stretch;
-	height: 44px;
-}
-
-.progress-bar {
-	height: 6px;
-	background-color: var(--color-background-dark);
-	border-radius: 3px;
-	overflow: hidden;
-	cursor: pointer;
-}
-
-.progress-fill {
-	height: 100%;
-	background: var(--color-primary-element);
-	transition: width 0.1s ease;
-	border-radius: 3px;
-}
-
-.time-display {
-	display: flex;
-	gap: 3px;
-	font-size: 11px;
-	color: var(--color-text-maxcontrast);
-	justify-content: center;
-	line-height: 1;
-}
-
-.separator {
-	opacity: 0.5;
-}
-
-.measure-separator {
-	opacity: 0.5;
-	margin: 0 4px;
-}
-
-.measure-display {
-	font-weight: 500;
-	color: var(--color-primary-element);
-}
-
-/* Tempo and Volume Group */
-.tempo-volume-group {
-	display: flex;
-	align-items: center;
-	gap: 2px;
-	margin-right: 16px;
-}
-
-/* Tempo control */
-.tempo-control {
-	display: flex;
-	align-items: center;
-	gap: 0;
-	padding: 0;
-	margin: 0;
-}
-
-
-.tempo-input,
-.volume-input {
-	width: 50px;
-	padding: 4px 6px;
-	border: 1px solid var(--color-border);
-	border-radius: 3px;
-	background-color: var(--color-main-background);
-	color: var(--color-main-text);
-	font-size: 12px;
-	text-align: center;
-	height: 28px;
-	box-sizing: border-box;
-}
-
-.tempo-input:focus,
-.volume-input:focus {
-	outline: none;
-	border-color: var(--color-primary-element);
-}
-
-.unit-label {
-	font-size: 11px;
-	color: var(--color-text-maxcontrast);
-	font-weight: 500;
-	line-height: 1;
-}
-
-.tempo-slider {
-	display: none !important;
-}
-
-/* Volume control */
-.volume-control {
-	display: flex;
-	align-items: center;
-	gap: 0;
-	padding: 0;
-	margin: 0;
-}
-
-
-.volume-slider {
-	display: none !important;
-}
-
-/* Mixer toggle button */
-.mixer-toggle {
-	display: flex;
-	align-items: center;
-	margin-left: 8px;
-}
-
-.mixer-active {
-	background-color: var(--color-primary-element) !important;
-	color: white !important;
-}
-
-/* Mixer channels */
-.mixer-channels {
-	display: flex;
-	align-items: center;
-	justify-content: flex-end;
-	gap: 8px;
-	padding: 0;
-	overflow-x: auto;
-	flex-basis: 100%;
-	width: 100%;
-	order: 10;
-}
-
-.channel-button {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	width: 34px;
-	height: 34px;
-	min-width: 34px;
-	min-height: 34px;
-	padding: 0;
-	border: 2px solid var(--color-border);
-	border-radius: var(--border-radius-large);
-	background-color: var(--color-main-background);
-	color: var(--color-main-text);
-	cursor: pointer;
-	transition: all 0.2s;
-	font-size: 14px;
-	font-weight: 700;
-}
-
-.channel-button:hover:not(:disabled) {
-	border-color: var(--color-primary-element);
-	box-shadow: 0 0 0 2px var(--color-primary-element-light);
-}
-
-.channel-button:disabled {
-	opacity: 0.5;
-	cursor: not-allowed;
-}
-
-/* Channel state colors */
-.channel-play {
-	background-color: var(--color-success);
-	color: white;
-	border-color: var(--color-success);
-}
-
-.channel-play:hover:not(:disabled) {
-	background-color: var(--color-success-hover, #46ba61);
-	box-shadow: 0 0 0 2px rgba(70, 186, 97, 0.3);
-}
-
-.channel-play:focus,
-.channel-play:focus-visible {
-	background-color: var(--color-success);
-	color: white;
-	border-color: var(--color-success);
-	outline: 2px solid var(--color-success);
-	outline-offset: 2px;
-}
-
-.channel-solo {
-	background-color: var(--color-warning);
-	color: white;
-	border-color: var(--color-warning);
-}
-
-.channel-solo:hover:not(:disabled) {
-	background-color: var(--color-warning-hover, #f5a623);
-	box-shadow: 0 0 0 2px rgba(245, 166, 35, 0.3);
-}
-
-.channel-solo:focus,
-.channel-solo:focus-visible {
-	background-color: var(--color-warning);
-	color: white;
-	border-color: var(--color-warning);
-	outline: 2px solid var(--color-warning);
-	outline-offset: 2px;
-}
-
-.channel-mute {
-	background-color: var(--color-error);
-	color: white;
-	border-color: var(--color-error);
-}
-
-.channel-mute:hover:not(:disabled) {
-	background-color: var(--color-error-hover, #e9322d);
-	box-shadow: 0 0 0 2px rgba(233, 50, 45, 0.3);
-}
-
-.channel-mute:focus,
-.channel-mute:focus-visible {
-	background-color: var(--color-error);
-	color: white;
-	border-color: var(--color-error);
-	outline: 2px solid var(--color-error);
-	outline-offset: 2px;
-}
-
-/* Zoom controls */
-.zoom-controls {
-	display: flex;
-	align-items: center;
 	gap: 4px;
+	flex: 1 1 220px;
+	min-width: 0;
+	max-width: 480px;
+}
+
+.position__title {
+	display: flex;
+	align-items: baseline;
+	gap: 8px;
+	min-width: 0;
+	line-height: 1.2;
+}
+
+.position__name {
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	font-weight: bold;
+	color: var(--color-main-text);
+}
+
+.position__format {
+	flex-shrink: 0;
+	font-size: 13px;
+	color: var(--color-text-maxcontrast);
+}
+
+.position__bar {
+	position: relative;
+	height: 8px;
+	border-radius: 4px;
+	background-color: var(--color-background-darker);
+	cursor: pointer;
+	overflow: hidden;
+}
+
+/* a taller invisible hit area than the visible bar */
+.position__bar::before {
+	content: '';
+	position: absolute;
+	inset: -8px 0;
+}
+
+.position__bar:focus-visible {
+	outline: 2px solid var(--color-primary-element);
+	outline-offset: 3px;
+}
+
+.position__fill {
+	height: 100%;
+	border-radius: 4px;
+	background-color: var(--color-primary-element);
+}
+
+.position__time {
+	display: flex;
+	justify-content: space-between;
+	gap: 8px;
+	font-size: 13px;
+	line-height: 1.2;
+	color: var(--color-text-maxcontrast);
+	font-variant-numeric: tabular-nums;
+}
+
+.position__measure {
+	color: var(--color-main-text);
+}
+
+/* Tempo and volume */
+.fields {
+	display: flex;
+	align-items: center;
+	gap: 12px;
 	flex: 0 0 auto;
 }
 
-.zoom-level {
-	font-size: 12px;
-	font-weight: 500;
+.field {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.field__label {
+	font-size: 13px;
+	color: var(--color-text-maxcontrast);
+}
+
+.field__label--icon {
+	display: none;
+}
+
+.field__input {
+	box-sizing: border-box;
+	width: 64px;
+	height: var(--default-clickable-area, 34px);
+	min-height: 0;
+	margin: 0;
+	padding: 0 6px;
+	border: 2px solid var(--color-border-maxcontrast);
+	border-radius: var(--border-radius-element, var(--border-radius-large));
+	background-color: var(--color-main-background);
 	color: var(--color-main-text);
-	min-width: 42px;
+	font-size: var(--default-font-size, 15px);
 	text-align: center;
-	line-height: 1;
+	font-variant-numeric: tabular-nums;
 }
 
-/* Remove padding from NcButton components and set consistent size */
-.playback-controls :deep(.button-vue) {
-	padding: 0 !important;
-	min-height: 34px !important;
-	height: 34px !important;
-	width: 34px !important;
-	min-width: 34px !important;
+.field__input:hover:not(:disabled) {
+	border-color: var(--color-primary-element);
 }
 
-/* Slider styles */
-input[type="range"] {
-	-webkit-appearance: none;
-	appearance: none;
-	height: 6px;
-	background: var(--color-background-dark);
-	border-radius: 3px;
-	outline: none;
-	transition: background 0.2s;
+.field__input:focus-visible {
+	outline: 2px solid var(--color-primary-element);
+	outline-offset: 2px;
 }
 
-input[type="range"]:hover {
-	background: var(--color-background-hover);
+.view__zoom {
+	min-width: 44px;
+	font-size: 13px;
+	text-align: center;
+	color: var(--color-text-maxcontrast);
+	font-variant-numeric: tabular-nums;
 }
 
-input[type="range"]::-webkit-slider-thumb {
-	-webkit-appearance: none;
-	appearance: none;
-	width: 16px;
-	height: 16px;
-	background: var(--color-primary-element);
-	border-radius: 50%;
-	cursor: pointer;
-	transition: transform 0.2s;
+/* Mixer: one row per part */
+.mixer {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+	gap: 4px 16px;
+	flex-basis: 100%;
+	max-height: 40vh;
+	overflow-y: auto;
+	padding-top: 8px;
+	border-top: 1px solid var(--color-border);
 }
 
-input[type="range"]::-webkit-slider-thumb:hover {
-	transform: scale(1.2);
+.mixer__part {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	min-width: 0;
 }
 
-input[type="range"]::-moz-range-thumb {
-	width: 16px;
-	height: 16px;
-	background: var(--color-primary-element);
-	border: none;
-	border-radius: 50%;
-	cursor: pointer;
-	transition: transform 0.2s;
+.mixer__name {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	color: var(--color-main-text);
 }
 
-input[type="range"]::-moz-range-thumb:hover {
-	transform: scale(1.2);
+.mixer__part.is-silent .mixer__name {
+	color: var(--color-text-maxcontrast);
+	text-decoration: line-through;
 }
 
-input[type="range"]:disabled {
-	opacity: 0.5;
-	cursor: not-allowed;
+/* ---------------------------------------------------------------- score ----------- */
+
+.sheet-viewer {
+	flex: 1;
+	min-height: 0;
+	overflow-x: hidden;
+	overflow-y: auto;
+	padding: 0 20px 20px;
+	background-color: var(--color-background-dark);
 }
 
-/* Welcome Screen */
+.osmd-container {
+	width: 100%;
+	min-height: 800px;
+	padding: 0;
+}
+
+/* the score is printed music: a white sheet in every theme */
+.osmd-container :deep(svg) {
+	background-color: #fff;
+	border: 1px solid var(--color-border);
+	border-radius: var(--border-radius-large);
+}
+
+.loading-spinner {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 16px;
+	height: 400px;
+}
+
+.loading-spinner p {
+	color: var(--color-text-maxcontrast);
+}
+
+/* ---------------------------------------------------------------- first visit ----- */
+
 .welcome-screen {
 	position: fixed;
-	top: 0;
-	left: 0;
-	right: 0;
-	bottom: 0;
-	background-color: rgba(0, 0, 0, 0.8);
+	inset: 0;
+	z-index: 10000;
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	z-index: 10000;
 	padding: 20px;
+	background-color: rgba(0, 0, 0, 0.6);
 }
 
 .welcome-content {
-	background-color: var(--color-main-background);
-	border-radius: 8px;
-	padding: 32px;
 	max-width: 600px;
 	max-height: 90vh;
 	overflow-y: auto;
-	box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+	padding: 32px;
+	border-radius: var(--border-radius-container, var(--border-radius-large));
+	background-color: var(--color-main-background);
+	box-shadow: 0 4px 24px rgba(0, 0, 0, 0.25);
 }
 
 .welcome-content h2 {
-	margin-top: 0;
-	margin-bottom: 24px;
-	color: var(--color-main-text);
+	margin: 0 0 24px;
 	font-size: 24px;
-	font-weight: 600;
+	font-weight: bold;
+	color: var(--color-main-text);
 }
 
 .welcome-content h3 {
-	margin-top: 0;
-	margin-bottom: 16px;
-	color: var(--color-main-text);
+	margin: 0 0 16px;
 	font-size: 18px;
-	font-weight: 500;
+	color: var(--color-main-text);
 }
 
 .quick-tips {
@@ -1316,14 +1281,14 @@ input[type="range"]:disabled {
 
 .tip-item {
 	display: flex;
+	align-items: flex-start;
 	gap: 16px;
 	margin-bottom: 20px;
-	align-items: flex-start;
 }
 
 .tip-icon {
-	font-size: 24px;
 	flex-shrink: 0;
+	color: var(--color-primary-element);
 }
 
 .tip-text {
@@ -1338,249 +1303,124 @@ input[type="range"]:disabled {
 
 .tip-text p {
 	margin: 0;
-	color: var(--color-text-maxcontrast);
 	line-height: 1.5;
+	color: var(--color-text-maxcontrast);
 }
 
 .tip-text ul {
-	margin: 8px 0 0 0;
-	padding-left: 0;
+	margin: 8px 0 0;
+	padding: 0;
 	list-style: none;
 }
 
 .tip-text li {
-	color: var(--color-text-maxcontrast);
-	line-height: 1.8;
 	display: flex;
 	align-items: center;
 	gap: 8px;
+	line-height: 1.8;
+	color: var(--color-text-maxcontrast);
 }
 
 .tip-text kbd {
 	display: inline-block;
+	min-width: 1.6em;
 	padding: 2px 8px;
+	border: 1px solid var(--color-border-maxcontrast);
+	border-radius: 4px;
 	background-color: var(--color-background-dark);
-	border: 1px solid var(--color-border);
-	border-radius: 3px;
-	font-family: monospace;
-	font-size: 12px;
 	color: var(--color-main-text);
-	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+	font-family: var(--font-face-monospace, monospace);
+	font-size: 13px;
+	text-align: center;
 }
 
-/* Debug panel for iOS audio troubleshooting */
-.debug-panel {
-	position: fixed;
-	bottom: 20px;
-	right: 20px;
-	background-color: rgba(0, 0, 0, 0.9);
-	color: #00ff00;
-	padding: 12px;
-	border-radius: 8px;
-	font-family: monospace;
-	font-size: 11px;
-	max-width: 90vw;
-	max-height: 200px;
-	overflow-y: auto;
-	z-index: 10000;
-	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
-}
-
-.debug-header {
-	color: #ffff00;
-	font-weight: bold;
-	margin-bottom: 8px;
-	border-bottom: 1px solid #444;
-	padding-bottom: 4px;
-}
-
-.debug-line {
-	margin: 2px 0;
-	line-height: 1.4;
-	word-wrap: break-word;
-}
-
-/* Sheet viewer */
-.sheet-viewer {
-	flex: 1;
-	overflow-y: auto;
-	overflow-x: hidden;
-	padding: 20px;
-	padding-top: 0;
-	background-color: #f5f5f5;
-	min-height: 0;
-}
-
-.osmd-container {
-	width: 100%;
-	min-height: 800px;
-	background-color: #ffffff;
-	border-radius: 3px;
-	padding: 0;
-}
-
-/* White background for the actual score SVG with subtle border */
-.osmd-container svg {
-	background-color: #ffffff !important;
-	border-radius: 6px;
-	padding: 0;
-	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-	border: 1px solid rgba(0, 0, 0, 0.1);
-	cursor: pointer;
-	transition: box-shadow 0.2s ease;
-}
-
-.osmd-container svg:hover {
-	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-}
-
-.loading-spinner {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	justify-content: center;
-	height: 400px;
-	gap: 16px;
-}
-
-.loading-spinner p {
-	color: var(--color-text-maxcontrast);
-	font-size: 14px;
-}
-
-/* Responsive design */
-@media (max-width: 1024px) {
-	.playback-controls {
-		gap: 12px;
-		padding: 10px 16px;
-	}
-
-	.tempo-slider,
-	.volume-slider {
-		width: 80px;
-	}
-}
+/* ---------------------------------------------------------------- small screens --- */
 
 @media (max-width: 768px) {
+	/* row 1: menu toggle, transport, position · row 2 (full width): tempo/volume, view · mixer */
 	.playback-controls {
-		flex-direction: row;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: flex-end;
+		display: grid;
+		grid-template-columns: auto auto minmax(0, 1fr);
+		grid-template-areas:
+			'nav transport position'
+			'fields fields view'
+			'mixer mixer mixer';
 		gap: 8px;
 		padding: 8px;
-		max-height: none;
 	}
 
-	/* Control buttons - fit to content */
-	.control-group {
-		order: 1;
-		flex: 0 0 auto;
-		justify-content: flex-end;
-		margin: 0;
-		gap: 6px;
-		max-width: fit-content;
+	.nav-toggle-space {
+		grid-area: nav;
+		margin-inline-end: 0;
 	}
 
-	/* Ensure buttons are tappable on mobile (min 44x44px) */
-	.control-group :deep(.button-vue),
-	.zoom-controls :deep(.button-vue) {
-		min-width: 44px;
-		min-height: 44px;
+	.transport {
+		grid-area: transport;
 	}
 
-	/* Progress section - fit to content */
-	.progress-section {
-		order: 2;
-		flex: 0 0 auto;
-		max-width: 162px;
-		min-width: 162px;
-		margin: 0;
-		margin-right: 0 !important;
+	.position {
+		grid-area: position;
+		max-width: none;
 	}
 
-	/* Tempo/Volume controls - fit to content */
-	.tempo-volume-group {
-		order: 3;
-		flex: 0 0 auto;
-		justify-content: flex-end;
-		margin: 0;
-		margin-right: 0 !important;
-		gap: 4px;
-		padding-right: 0 !important;
-		max-width: 154px;
-		min-width: 154px;
-		width: 154px;
+	.fields {
+		grid-area: fields;
 	}
 
-	.tempo-control,
-	.volume-control {
-		flex: 0 0 auto;
-		justify-content: center;
+	.view {
+		grid-area: view;
+		justify-self: end;
+		gap: 0;
+	}
+
+	.mixer {
+		grid-area: mixer;
+	}
+
+	.position__measure-label {
+		display: none;
+	}
+
+	.fields {
+		flex: 1 1 auto;
+		gap: 8px;
+	}
+
+	.field {
 		gap: 4px;
 	}
 
-	/* Zoom controls - fit to content */
-	.zoom-controls {
-		order: 4;
-		flex: 0 0 auto;
-		justify-content: center;
-		gap: 6px;
+	/* the Volume field keeps its name for screen readers (aria-label of the input) */
+	.field__label--text {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip: rect(0 0 0 0);
+		white-space: nowrap;
 	}
 
-	/* Row 3: Mixer channels (full width) */
-	.mixer-channels {
-		order: 5;
-		flex-basis: 100%;
-		width: 100%;
-		justify-content: flex-start;
-		overflow-x: auto;
-		padding: 4px 0;
-		display: flex !important;
+	.field__label--icon {
+		display: inline-flex;
 	}
 
-	/* Hide sliders on mobile - keep only number inputs for better usability */
-	.tempo-slider,
-	.volume-slider {
-		display: none !important;
+	/* 16 px: iOS does not zoom the page when the field is focused */
+	.field__input {
+		width: 52px;
+		font-size: 16px;
 	}
 
-	/* Make input fields more compact on mobile */
-	.tempo-input,
-	.volume-input {
-		width: 50px !important;
-		font-size: 13px !important;
-		padding: 2px 4px !important;
+	.view__zoom {
+		display: none;
 	}
 
-	/* Reduce tempo/volume group spacing */
-	.tempo-volume-group {
-		gap: 4px !important;
+	.mixer {
+		grid-template-columns: 1fr;
 	}
 
-	.tempo-control,
-	.volume-control {
-		gap: 4px !important;
-	}
-
-	/* Remove padding from sheet viewer on mobile */
 	.sheet-viewer {
-		padding: 8px !important;
+		padding: 0 8px 8px;
 	}
-}
-
-/* Disabled controls for MuseScore files */
-.disabled-controls {
-	opacity: 0.5;
-	pointer-events: none;
-	cursor: not-allowed;
-}
-
-
-/* Nextcloud's navigation toggle (@nextcloud/vue 9.15+) sits over the top-left corner of the
-   app content: keep the playback buttons clear of it, at every width */
-.music-viewer .playback-controls {
-	padding-inline-start: calc(var(--default-clickable-area, 34px) + 16px);
 }
 </style>
 

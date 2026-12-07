@@ -128,7 +128,7 @@ export function stripMuseScoreTextMarkup(xml) {
 		// the export may also write the symbol's name as plain text ("Voce Si accidentalFlat"):
 		// in text content only, never in attributes such as smufl="accidentalFlat"
 		.replace(/>([^<]*accidental(?:Flat|Sharp|Natural|DoubleFlat|DoubleSharp)[^<]*)</g, (match, text) =>
-			'>' + text.replace(/ ?\b(accidental(?:Flat|Sharp|Natural|DoubleFlat|DoubleSharp))\b/g, (m, name) => MUSESCORE_SYMBOLS[name]) + '<')
+			'>' + text.replace(/ ?(accidental(?:DoubleFlat|DoubleSharp|Flat|Sharp|Natural))\b/g, (m, name) => MUSESCORE_SYMBOLS[name]) + '<')
 }
 
 /** SMuFL symbol names MuseScore writes in text, as Unicode characters (others are dropped) */
