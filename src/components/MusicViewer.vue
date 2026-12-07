@@ -635,7 +635,10 @@ export default {
 			const systemTop = box.top - viewer.getBoundingClientRect().top + viewer.scrollTop
 			if (lastSystemTop !== null && Math.abs(systemTop - lastSystemTop) < 2) return
 			lastSystemTop = systemTop
-			const target = Math.max(0, systemTop - 40) // leave room for notes and marks above the staff
+			// room above the first staff for notes on four ledger lines: 4.5 staff spaces
+			// (one OSMD unit = one staff space = 10 px at zoom 1) plus a small margin
+			const headroom = Math.round(45 * (osmd.value.zoom || 1)) + 8
+			const target = Math.max(0, systemTop - headroom)
 			if (Math.abs(viewer.scrollTop - target) > 2) viewer.scrollTo({ top: target, behavior: 'smooth' })
 		}
 
@@ -1265,7 +1268,7 @@ export default {
 .mixer__part {
 	display: flex;
 	align-items: center;
-	gap: 2px;
+	gap: 0;
 	min-width: 0;
 }
 
@@ -1274,7 +1277,7 @@ export default {
 	flex: 0 1 auto;
 	max-width: 16em;
 	min-width: 0;
-	margin-inline-end: 6px;
+	margin-inline-end: 4px;
 	overflow: hidden;
 	white-space: nowrap;
 	text-overflow: ellipsis;
@@ -1511,7 +1514,7 @@ export default {
 		grid-template-columns: minmax(0, max-content) auto auto;
 		justify-content: start;
 		align-items: center;
-		gap: 0 2px;
+		gap: 0;
 	}
 
 	.mixer__part {

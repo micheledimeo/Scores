@@ -5,9 +5,14 @@ All notable changes to the Scores app will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.20.4
+
+- Automatic scrolling leaves room above the current system for notes on four ledger lines.
+- Mixer: Solo and Mute icons placed directly after each part name.
+
 ## 0.20.3
 
-- Automatic scrolling leaves more room above the current system.
+- Automatic scrolling leaves room above the current system for notes on four ledger lines.
 - Mixer: Solo and Mute shown as icons, right next to each part name.
 
 ## 0.20.2
