@@ -123,7 +123,7 @@
 					</template>
 					<template #action>
 						<div class="welcome-info-container">
-							<NcButton class="open-library" variant="primary" @click="openLibrary">
+							<NcButton v-if="!navOpen" class="open-library" variant="primary" @click="openLibrary">
 								<template #icon>
 									<FolderIcon :size="20" />
 								</template>
@@ -381,6 +381,7 @@ import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
 import { showError } from '@nextcloud/dialogs/toast'
+import { emit as emitEvent, subscribe, unsubscribe } from '@nextcloud/event-bus'
 import { loadState } from '@nextcloud/initial-state'
 import { translate as t } from '@nextcloud/l10n'
 
@@ -608,11 +609,11 @@ export default {
 			else if (!id && currentFile.value) showWelcomeInfo({ fromHistory: true })
 		}
 
-		/** Small screens: open Nextcloud's navigation, where the library is */
-		const openLibrary = () => {
-			const toggleButton = document.querySelector('.app-navigation-toggle')
-			if (toggleButton?.getAttribute('aria-expanded') !== 'true') toggleButton?.click()
-		}
+		/** Open Nextcloud's navigation, where the library is (its own toggle is hidden) */
+		const navOpen = ref(window.innerWidth >= 1024)
+		const onNavigationToggled = ({ open }) => { navOpen.value = open }
+		subscribe('navigation-toggled', onNavigationToggled)
+		const openLibrary = () => emitEvent('toggle-navigation', { open: true })
 
 		const loadFile = async (fileId, { fromHistory = false } = {}) => {
 			try {
@@ -630,18 +631,9 @@ export default {
 					window.history.pushState(null, '', `#/file/${fileId}`)
 				}
 
-				// Close sidebar on mobile after selecting a file
-				if (window.innerWidth <= 1024) {
-					// Close Nextcloud's navigation with its toggle, unless it already closed itself
-					// (@nextcloud/vue 9.15+ closes it on mobile when an item is clicked: a second
-					// click would open it again)
-					setTimeout(() => {
-						const toggleButton = document.querySelector('.app-navigation-toggle')
-						if (toggleButton?.getAttribute('aria-expanded') === 'true') {
-							toggleButton.click()
-						}
-					}, 0)
-				}
+				// The score gets the whole width: the library closes once a score is chosen and
+				// reopens from the button left of Play
+				emitEvent('toggle-navigation', { open: false })
 			} catch (error) {
 				showError(t('scores', 'Failed to load file'))
 				console.error(error)
@@ -853,6 +845,7 @@ export default {
 
 		onBeforeUnmount(() => {
 			window.removeEventListener('popstate', handlePopState)
+			unsubscribe('navigation-toggled', onNavigationToggled)
 		})
 
 		return {
@@ -905,6 +898,7 @@ export default {
 			formatFileNameForDisplay,
 			fileLabel,
 			openLibrary,
+			navOpen,
 			getFolderFileCount,
 			getTotalFileCount,
 			handlePlaybackStateChange,
@@ -1173,18 +1167,7 @@ export default {
 	background-color: var(--color-primary-element-light-hover);
 }
 
-/* Small screens: the library is behind Nextcloud's navigation toggle; keyboard tips are
-   useless on touch screens */
-.open-library {
-	display: none !important;
-}
-
-@media (max-width: 1024px) {
-	.open-library {
-		display: inline-flex !important;
-	}
-}
-
+/* Keyboard tips are useless on touch screens */
 @media (max-width: 768px), (pointer: coarse) {
 	.welcome-info-container .quick-tips {
 		display: none;
@@ -2261,6 +2244,14 @@ export default {
 	color: var(--color-primary-element);
 }
 
+</style>
+
+<style>
+/* The library opens from the button in Scores' playback bar (or "Open the library" on the
+   start screen): Nextcloud's floating toggle would cover the bar's first controls */
+#content.app-scores .app-navigation-toggle-wrapper {
+	display: none !important;
+}
 </style>
 
 <style>

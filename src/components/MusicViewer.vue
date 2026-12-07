@@ -2,8 +2,20 @@
 	<div class="music-viewer">
 		<!-- Playback bar: transport · position · tempo/volume · view; the mixer opens below it -->
 		<div class="playback-controls">
-			<!-- Nextcloud's navigation toggle sits over this corner: keep it free on the first row only -->
-			<span class="nav-toggle-space" aria-hidden="true" />
+			<!-- The library (Nextcloud's navigation) opens and closes from here -->
+			<NcButton
+				class="library-toggle"
+				:variant="navOpen ? 'secondary' : 'tertiary'"
+				:aria-label="t('scores', 'Library')"
+				:aria-pressed="navOpen ? 'true' : 'false'"
+				aria-controls="app-navigation-vue"
+				:title="t('scores', 'Library')"
+				@click="toggleLibrary">
+				<template #icon>
+					<MenuOpen v-if="navOpen" :size="20" />
+					<Menu v-else :size="20" />
+				</template>
+			</NcButton>
 			<div class="transport" role="group" :aria-label="t('scores', 'Playback')">
 				<NcButton
 					v-if="!isPlaying"
@@ -302,6 +314,9 @@ import Tune from 'vue-material-design-icons/Tune.vue'
 import Fullscreen from 'vue-material-design-icons/Fullscreen.vue'
 import FullscreenExit from 'vue-material-design-icons/FullscreenExit.vue'
 import Headphones from 'vue-material-design-icons/Headphones.vue'
+import Menu from 'vue-material-design-icons/Menu.vue'
+import MenuOpen from 'vue-material-design-icons/MenuOpen.vue'
+import { emit as emitEvent, subscribe, unsubscribe } from '@nextcloud/event-bus'
 import VolumeOff from 'vue-material-design-icons/VolumeOff.vue'
 import VolumeHigh from 'vue-material-design-icons/VolumeHigh.vue'
 import Keyboard from 'vue-material-design-icons/Keyboard.vue'
@@ -348,6 +363,8 @@ export default {
 		Fullscreen,
 		FullscreenExit,
 		Headphones,
+		Menu,
+		MenuOpen,
 		VolumeOff,
 		VolumeHigh,
 		Keyboard,
@@ -387,6 +404,13 @@ export default {
 		const tempo = ref(120)
 		const scoreTempo = ref(120) // the score's own initial tempo (quarter notes per minute)
 		const volume = ref(80)
+		// Library = Nextcloud's navigation: same state as NcAppNavigation (open on wide screens)
+		const navOpen = ref(window.innerWidth >= 1024)
+		const onNavigationToggled = ({ open }) => { navOpen.value = open }
+		const toggleLibrary = () => emitEvent('toggle-navigation', { open: !navOpen.value })
+		subscribe('navigation-toggled', onNavigationToggled)
+		onBeforeUnmount(() => unsubscribe('navigation-toggled', onNavigationToggled))
+
 		// iPhone Safari cannot show an element in full screen: no button there
 		const fullscreenSupported = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled)
 		const isMobile = window.innerWidth <= 768
@@ -1000,6 +1024,8 @@ export default {
 			formatLabel,
 			seekFromPointer,
 			fullscreenSupported,
+			navOpen,
+			toggleLibrary,
 			t,
 			closeWelcome,
 			nextMeasure,
@@ -1058,10 +1084,8 @@ export default {
 	}
 }
 
-.nav-toggle-space {
+.library-toggle {
 	flex: 0 0 auto;
-	width: var(--default-clickable-area, 34px);
-	height: var(--default-clickable-area, 34px);
 	margin-inline-end: -8px;
 }
 
@@ -1391,15 +1415,15 @@ export default {
 		display: grid;
 		grid-template-columns: auto auto minmax(0, 1fr);
 		grid-template-areas:
-			'nav transport position'
+			'library transport position'
 			'fields fields view'
 			'mixer mixer mixer';
 		gap: 8px;
 		padding: 8px;
 	}
 
-	.nav-toggle-space {
-		grid-area: nav;
+	.library-toggle {
+		grid-area: library;
 		margin-inline-end: 0;
 	}
 

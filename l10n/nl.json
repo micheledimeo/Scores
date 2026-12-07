@@ -99,7 +99,8 @@
         "Volume": "Volume",
         "Zoom": "Zoom",
         "Zoom in": "Inzoomen",
-        "Zoom out": "Uitzoomen"
+        "Zoom out": "Uitzoomen",
+        "Library": "Bibliotheek"
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }

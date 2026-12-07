@@ -5,6 +5,13 @@ All notable changes to the Scores app will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.11.6] - 2026-12-07
+
+### Changed
+- The library opens and closes from a button left of Play, in the playback bar: Nextcloud's floating menu button no longer covers the bar's first controls
+- The library closes when a score is opened, so the score gets the whole width (also on desktop); on phones it also closes when you tap the score
+- The start screen shows "Open the library" whenever the library is closed
+
 ## [0.11.5] - 2026-12-07
 
 ### Fixed

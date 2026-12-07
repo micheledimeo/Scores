@@ -100,6 +100,7 @@ OC.L10N.register(
     "Volume" : "Lautstärke",
     "Zoom" : "Zoom",
     "Zoom in" : "Vergrößern",
-    "Zoom out" : "Verkleinern"
+    "Zoom out" : "Verkleinern",
+    "Library" : "Bibliothek"
 },
 "nplurals=2; plural=(n != 1);");
