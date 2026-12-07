@@ -631,9 +631,16 @@ export default {
 			const box = element.getBoundingClientRect()
 			const view = viewer.getBoundingClientRect()
 			if (box.height === 0) return
-			const margin = Math.min(120, view.height / 4)
-			if (box.top < view.top + 8 || box.bottom > view.bottom - margin) {
-				viewer.scrollTo({ top: viewer.scrollTop + (box.top - view.top) - margin / 2, behavior: 'smooth' })
+			// the part of the score really on screen (Safari's bars on iPhone, Nextcloud's header)
+			const screenBottom = window.visualViewport
+				? window.visualViewport.offsetTop + window.visualViewport.height
+				: window.innerHeight
+			const bottom = Math.min(view.bottom, screenBottom)
+			const visible = bottom - view.top
+			// when the cursor gets into the last quarter, its line moves up near the top
+			const margin = Math.min(160, visible / 4)
+			if (box.top < view.top + 8 || box.bottom > bottom - margin) {
+				viewer.scrollTo({ top: viewer.scrollTop + (box.top - view.top) - 24, behavior: 'smooth' })
 			}
 		}
 
@@ -1051,8 +1058,9 @@ export default {
 	flex: 1 1 auto;
 	width: 100%;
 	min-width: 0;
-	height: 100vh;
-	min-height: 100vh;
+	/* the height of the app content (below Nextcloud's header), not of the whole window */
+	height: 100%;
+	min-height: 0;
 	margin: 0;
 	padding: 0;
 	background-color: var(--color-main-background);

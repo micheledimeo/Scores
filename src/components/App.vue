@@ -2356,12 +2356,13 @@ export default {
 /* Prevent double scrollbar - only MusicViewer should scroll */
 #app-content-vue {
 	overflow: hidden !important;
-	height: 100vh;
+	/* the height under Nextcloud's header (100vh reached below the bottom of the window) */
+	height: 100%;
 }
 
 .app-content-vue {
 	overflow: hidden !important;
-	height: 100vh;
+	height: 100%;
 	padding-bottom: 0 !important;
 }
 

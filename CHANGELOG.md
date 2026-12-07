@@ -5,6 +5,13 @@ All notable changes to the Scores app will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.11.7] - 2026-12-07
+
+### Fixed
+- The page now follows the cursor through the whole score: an old global style made the score a second, nested scroll box, so the page stopped following after the first systems (e.g. scores with many parts)
+- The viewer had the height of the whole window instead of the space under Nextcloud's header: the last part of the score was below the screen
+- Following starts when the cursor reaches the last quarter of what is really visible (also with Safari's bars on iPhone), and brings its line near the top
+
 ## [0.11.6] - 2026-12-07
 
 ### Changed
