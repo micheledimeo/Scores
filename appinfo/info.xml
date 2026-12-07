@@ -8,21 +8,70 @@
 
   <id>scores</id>
   <name>Scores</name>
-  <summary>View and play MusicXML scores</summary>
-  <description><![CDATA[Display and play MusicXML and MuseScore scores inside Nextcloud, using OpenSheetMusicDisplay.
+  <summary>View and play MusicXML and MuseScore scores</summary>
+  <summary lang="it">Visualizza e ascolta partiture MusicXML e MuseScore</summary>
+  <description><![CDATA[**Scores** turns your Nextcloud into a sheet music library. It finds the scores in your files, displays them with engraving-quality notation (OpenSheetMusicDisplay) and plays them back with real instrument sounds, while a cursor follows the music. Ideal for bands, choirs, orchestras and music students who keep their parts in Nextcloud.
 
-Features:
-- 🎼 Sheet Music Display: MusicXML (.musicxml, .xml, .mxml), compressed MusicXML (.mxl) and MuseScore (.mscz, .mscx, converted in the browser)
-- ▶️ Faithful Playback: sounding pitch of transposing instruments, the score's tempo and tempo changes, repeats and voltas, dynamics, articulations and percussion
-- 🎯 Cursor in Sync: the cursor, measure counter and time follow what you hear
-- 🎚️ Instrument Mixer: play, solo or mute each part of the score
-- 🎵 Tempo & Volume: change the BPM (20–300) even while playing, and the master volume
-- ⌨️ Keyboard Shortcuts: Space (play/pause), ←/→ (measures), ↑/↓ (zoom), F (start), L (loop), M (mixer)
-- 🔍 Smart Search: real-time search across all scores and folders
-- 📱 Responsive Design: adaptive layout with collapsible sidebar
+### Supported formats
+- **MusicXML**: `.musicxml`, `.xml`, `.mxml`, exported by almost every notation program (MuseScore, Finale, Sibelius, Dorico, Noteflight, flat.io…)
+- **Compressed MusicXML**: `.mxl`
+- **MuseScore**: `.mscz`, `.mscx`, converted to MusicXML in the browser when opened (the first file takes a few seconds longer while the converter loads)
+
+### Playback
+- Starts at the tempo written in the score and follows tempo changes, *rit.*/*accel.* and fermatas
+- Repeats, first/second endings, D.C., D.S. and Coda in playing order
+- Transposing instruments sound at concert pitch (trumpet and clarinet in B♭, alto sax in E♭, horn in F…)
+- Dynamics and hairpins, articulations (staccato, accent, tenuto, marcato…), ties, grace notes, arpeggios and tremolos
+- Real instrument samples (General MIDI, MusyngKite soundfont): only the notes the score uses are downloaded; percussion is played by a synthesized drum kit
+- The cursor, the measure counter and the time follow what you hear
+
+### Practice tools
+- **Mixer**: play, solo or mute each instrument of the score
+- **Tempo** from 20 to 300 BPM, also while playing, and master **volume**
+- **Loop** playback, zoom and full screen
+- **Keyboard shortcuts**: Space (play/pause), ←/→ (previous/next measure), ↑/↓ (zoom), F (back to start), L (loop), M (mixer)
+
+### Library
+- The sidebar lists the scores by folder, with real-time search across all scores and folders
+- Administrators can choose the folders to scan (paths relative to each user's home); without a setting all user files are scanned
+- Works on desktop and mobile, with a collapsible sidebar
+- Available in English, German, Spanish, French, Italian and Dutch
+
+### Privacy note
+Instrument samples are downloaded by the browser from `gleitz.github.io` (the public MIDI.js soundfonts on GitHub Pages). No score content is sent anywhere: only the name of the instrument sample file is requested.
+]]></description>
+  <description lang="it"><![CDATA[**Scores** trasforma il tuo Nextcloud in una biblioteca di spartiti: trova le partiture nei tuoi file, le mostra con una notazione di qualità tipografica (OpenSheetMusicDisplay) e le suona con suoni di strumenti reali, mentre un cursore segue la musica. Pensata per bande, cori, orchestre e studenti di musica che tengono le loro parti su Nextcloud.
+
+### Formati supportati
+- **MusicXML**: `.musicxml`, `.xml`, `.mxml`, esportato da quasi tutti i programmi di notazione (MuseScore, Finale, Sibelius, Dorico, Noteflight, flat.io…)
+- **MusicXML compresso**: `.mxl`
+- **MuseScore**: `.mscz`, `.mscx`, convertito in MusicXML nel browser all'apertura (il primo file richiede qualche secondo in più per caricare il convertitore)
+
+### Riproduzione
+- Parte dal tempo scritto nella partitura e ne segue i cambi, *rit.*/*accel.* e corone
+- Ritornelli, prima/seconda volta, D.C., D.S. e Coda nell'ordine di esecuzione
+- Gli strumenti traspositori suonano in suoni reali (tromba e clarinetto in Si♭, sax contralto in Mi♭, corno in Fa…)
+- Dinamiche e forcelle, articolazioni (staccato, accento, tenuto, marcato…), legature di valore, abbellimenti, arpeggi e tremoli
+- Campioni di strumenti reali (General MIDI, soundfont MusyngKite): si scaricano solo le note usate dalla partitura; le percussioni sono suonate da una batteria sintetizzata
+- Il cursore, il contatore delle battute e il tempo trascorso seguono ciò che senti
+
+### Strumenti per lo studio
+- **Mixer**: suona, isola (solo) o silenzia ogni strumento della partitura
+- **Tempo** da 20 a 300 BPM, anche durante l'esecuzione, e **volume** generale
+- **Ripetizione continua**, zoom e schermo intero
+- **Scorciatoie da tastiera**: Spazio (play/pausa), ←/→ (battuta precedente/successiva), ↑/↓ (zoom), F (torna all'inizio), L (ripetizione), M (mixer)
+
+### Biblioteca
+- La barra laterale elenca le partiture per cartella, con ricerca istantanea su tutte le partiture e cartelle
+- Gli amministratori possono scegliere le cartelle da esaminare (percorsi relativi alla home di ciascun utente); senza impostazioni vengono esaminati tutti i file dell'utente
+- Funziona su computer e dispositivi mobili, con barra laterale richiudibile
+- Disponibile in inglese, tedesco, spagnolo, francese, italiano e olandese
+
+### Nota sulla privacy
+I campioni degli strumenti vengono scaricati dal browser da `gleitz.github.io` (le soundfont pubbliche MIDI.js su GitHub Pages). Nessun contenuto delle partiture viene inviato all'esterno: si richiede solo il nome del file di campioni dello strumento.
 ]]></description>
 
-  <version>0.11.0</version>
+  <version>0.11.1</version>
   <licence>agpl</licence>
   <author mail="micheledimeo@gmail.com">Michele</author>
   <namespace>Scores</namespace>
@@ -39,8 +88,8 @@ Features:
   <screenshot>https://raw.githubusercontent.com/micheledimeo/Scores/main/project-files/screenshots/Scores%20-%202.png</screenshot>
 
   <dependencies>
-    <nextcloud min-version="30" max-version="35" />
     <php min-version="8.1" max-version="8.5" />
+    <nextcloud min-version="30" max-version="35" />
   </dependencies>
 
   <navigations>

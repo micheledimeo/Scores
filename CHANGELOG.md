@@ -5,6 +5,17 @@ All notable changes to the Scores app will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.11.1] - 2026-12-07
+
+### Fixed
+- **iPhone/iPad: no sound in Silent mode.** Safari treated the score as "ambient" sound, which Silent mode mutes; Scores now declares itself a media player (Audio Session API, iOS 16.4+), like a music app
+- **Balanced instruments**: every part starts at the same level. The volumes saved in the file are no longer applied, and the different loudness of the soundfont's instruments (a tuba sample is about 7 times louder than a violin one) is measured and compensated when the score loads; written dynamics still apply
+- MuseScore files: symbols in part names were shown as their names ("Voce Si accidentalFlat"), now as characters ("Voce Si♭")
+- MEI and Guitar Pro files were listed but could not be opened: they are no longer listed, and the help no longer mentions them
+
+### Changed
+- App Store description: supported formats, playback, practice tools, library and a privacy note (also in Italian)
+
 ## [0.11.0] - 2026-12-07
 
 New playback engine: the score is played as written.

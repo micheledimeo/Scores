@@ -30,8 +30,6 @@ Display, play, and manage MusicXML and MuseScore files directly in Nextcloud usi
 - **MuseScore** (.mscz, .mscx) - Automatic conversion, full playback
 - **MusicXML** (.xml, .musicxml, .mxml) - Full playback support
 - **MusicXML Compressed** (.mxl) - Full playback support
-- **MEI** (Music Encoding Initiative) - Full playback support
-- **Guitar Pro** files (.gp, .gp3, .gp4, .gp5, .gpx) - Full playback support
 
 ## Compatibility
 

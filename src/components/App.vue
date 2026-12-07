@@ -332,8 +332,6 @@
 								<li><strong>MusicXML</strong> (.xml, .musicxml, .mxml) - {{ t('scores', 'Full playback support') }}</li>
 								<li><strong>MusicXML Compressed</strong> (.mxl) - {{ t('scores', 'Full playback support') }}</li>
 								<li><strong>MuseScore</strong> (.mscz, .mscx) - {{ t('scores', 'Automatic conversion, full playback') }}</li>
-								<li><strong>MEI</strong> (Music Encoding Initiative) - {{ t('scores', 'Full playback support') }}</li>
-								<li><strong>Guitar Pro</strong> (.gp, .gp3, .gp4, .gp5, .gpx) - {{ t('scores', 'Full playback support') }}</li>
 							</ul>
 						</div>
 					</div>

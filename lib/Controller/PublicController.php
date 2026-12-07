@@ -22,7 +22,7 @@ use Psr\Log\LoggerInterface;
 
 class PublicController extends Controller {
 	/** Formats that can be rendered in a public share (no client-side MuseScore conversion here) */
-	private const SUPPORTED_EXTENSIONS = ['mxml', 'xml', 'musicxml', 'mxl', 'mei', 'gp', 'gpx', 'gp3', 'gp4', 'gp5'];
+	private const SUPPORTED_EXTENSIONS = ['mxml', 'xml', 'musicxml', 'mxl'];
 
 	/** Security: prevent memory exhaustion from large files */
 	private const MAX_FILE_SIZE = 50 * 1024 * 1024;

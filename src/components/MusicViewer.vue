@@ -473,10 +473,26 @@ export default {
 
 		/* --------------------------------------------------------------- playback -------- */
 
+		/**
+		 * iOS/Safari: by default Web Audio is "ambient" sound, which Silent mode mutes. Declare the
+		 * page a media player (like a music app), so the score is heard also in Silent mode.
+		 * Audio Session API, Safari/iOS 16.4+; elsewhere it doesn't exist and nothing changes.
+		 */
+		const usePlaybackAudioSession = () => {
+			try {
+				if (navigator.audioSession && navigator.audioSession.type !== 'playback') {
+					navigator.audioSession.type = 'playback'
+				}
+			} catch (error) {
+				// not supported: nothing to do
+			}
+		}
+
 		const initializePlayback = async () => {
 			if (!osmd.value || player || isCleaningUp.value) return
 			isInitializing.value = true
 			try {
+				usePlaybackAudioSession()
 				if (!audioContext.value) {
 					const AudioContextClass = window.AudioContext || window.webkitAudioContext
 					audioContext.value = markRaw(new AudioContextClass({ latencyHint: 'playback' }))
@@ -604,6 +620,7 @@ export default {
 
 		const play = async () => {
 			if (!osmd.value || isPlaying.value) return
+			usePlaybackAudioSession()
 			// resume the audio context inside the user's gesture, before anything is awaited
 			const unlocking = audioContext.value ? unlockAudio() : null
 			if (!player) {

@@ -21,20 +21,15 @@ class SupportedFormats {
 	 * - xml: Generic XML (MusicXML compatible)
 	 * - musicxml: MusicXML explicit extension
 	 * - mxl: MusicXML compressed
-	 * - mei: Music Encoding Initiative format
-	 * - gp, gpx, gp3-gp5: Guitar Pro formats
+	 * - mscz, mscx: MuseScore (converted to MusicXML in the browser)
 	 */
 	public const EXTENSIONS = [
 		'mxml',     // MusicXML uncompressed (primary)
 		'xml',      // Generic XML (MusicXML)
 		'musicxml', // MusicXML explicit
 		'mxl',      // MusicXML compressed
-		'mei',      // Music Encoding Initiative
-		'gp',       // Guitar Pro
-		'gpx',      // Guitar Pro 6
-		'gp3',      // Guitar Pro 3
-		'gp4',      // Guitar Pro 4
-		'gp5',      // Guitar Pro 5
+		'mscz',     // MuseScore compressed (converted in the browser)
+		'mscx',     // MuseScore uncompressed (converted in the browser)
 	];
 
 	/**

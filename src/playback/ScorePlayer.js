@@ -26,6 +26,26 @@ const STOP_TAU = 0.012 // fast release on pause/stop
 
 const velocityGain = (velocity) => (velocity / 127) ** 2 // MIDI velocity -> amplitude (40 log10 law)
 
+// common level of all instruments (RMS of the sustained part of a sample, about a typical one)
+const TARGET_RMS = 0.025
+const MIN_BALANCE_GAIN = 0.2
+const MAX_BALANCE_GAIN = 4
+
+const rmsCache = new WeakMap()
+
+/** RMS of a sample from just after the attack to 0.6 s: its sustained loudness */
+function sampleRms(buffer) {
+	if (rmsCache.has(buffer)) return rmsCache.get(buffer)
+	const data = buffer.getChannelData(0)
+	const start = Math.min(data.length, Math.floor(0.05 * buffer.sampleRate))
+	const end = Math.min(data.length, Math.floor(0.6 * buffer.sampleRate))
+	let sum = 0
+	for (let i = start; i < end; i++) sum += data[i] * data[i]
+	const rms = end > start ? Math.sqrt(sum / (end - start)) : 0
+	rmsCache.set(buffer, rms)
+	return rms
+}
+
 function lowerBound(array, time) {
 	let lo = 0
 	let hi = array.length
@@ -67,9 +87,9 @@ export class ScorePlayer {
 		this.masterGain.connect(this.limiter).connect(context.destination)
 
 		this.channels = timeline.parts.map(part => {
-			const input = context.createGain()
-			const mixer = context.createGain()
-			input.gain.value = part.volume ** 2 // MIDI channel volume (CC7) curve
+			const input = context.createGain() // loudness compensation, set by prepare()
+			const mixer = context.createGain() // mixer: solo/mute
+			// every part starts at the same level: the volumes saved in the file are not used
 			let last = mixer
 			if (context.createStereoPanner && part.pan) {
 				const panner = context.createStereoPanner()
@@ -116,6 +136,28 @@ export class ScorePlayer {
 				this.resolvedSamples.set(`${program}:${midi}`, await this.samples.getSample(program, midi))
 			}
 		}
+		this.balanceParts()
+	}
+
+	/**
+	 * Same level for every instrument: the soundfont's recordings differ a lot in loudness
+	 * (a tuba sample is about 7 times louder than a violin one), so each part gets the gain that
+	 * brings the samples it uses to a common RMS level. Percussion (synthesized) is left as is.
+	 */
+	balanceParts() {
+		this.timeline.parts.forEach((part, index) => {
+			if (part.isPercussion || !part.notes.size) return
+			const levels = [...part.notes]
+				.map(midi => this.resolvedSamples.get(`${part.program}:${midi}`))
+				.filter(Boolean)
+				.map(sample => sampleRms(sample.buffer))
+				.filter(level => level > 0)
+				.sort((a, b) => a - b)
+			if (!levels.length) return
+			const median = levels[Math.floor(levels.length / 2)]
+			const gain = Math.min(MAX_BALANCE_GAIN, Math.max(MIN_BALANCE_GAIN, TARGET_RMS / median))
+			this.channels[index].input.gain.value = gain
+		})
 	}
 
 	/** Score time (seconds at tempo factor 1) for an AudioContext time */

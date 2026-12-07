@@ -116,7 +116,31 @@ export async function convertToMusicXML(fileData, filename) {
  * @return {string}
  */
 export function stripMuseScoreTextMarkup(xml) {
-	return xml.replace(/&(?:amp;)?lt;\/?(font|b|i|u|s|sub|sup|sym)(\s(?:[^&]|&(?:amp;)?(?:quot|apos|amp);)*?)?\/?&(?:amp;)?gt;/g, '')
+	return xml
+		// <sym>accidentalFlat</sym> (as in "Trumpet in B<sym>accidentalFlat</sym>") -> the character itself
+		// (old MuseScore 1 files keep a space before the symbol: "Voce Si ♭" becomes "Voce Si♭")
+		.replace(/ ?&(?:amp;)?lt;sym(?:\s[^&]*?)?&(?:amp;)?gt;(\w+)&(?:amp;)?lt;\/sym&(?:amp;)?gt;/g, (match, name) => {
+			const symbol = MUSESCORE_SYMBOLS[name]
+			if (symbol === undefined) return match.startsWith(' ') ? ' ' : ''
+			return /^accidental|^(flat|sharp|natural)$/.test(name) ? symbol : (match.startsWith(' ') ? ' ' : '') + symbol
+		})
+		.replace(/&(?:amp;)?lt;\/?(font|b|i|u|s|sub|sup|sym)(\s(?:[^&]|&(?:amp;)?(?:quot|apos|amp);)*?)?\/?&(?:amp;)?gt;/g, '')
+		// the export may also write the symbol's name as plain text ("Voce Si accidentalFlat"):
+		// in text content only, never in attributes such as smufl="accidentalFlat"
+		.replace(/>([^<]*accidental(?:Flat|Sharp|Natural|DoubleFlat|DoubleSharp)[^<]*)</g, (match, text) =>
+			'>' + text.replace(/ ?\b(accidental(?:Flat|Sharp|Natural|DoubleFlat|DoubleSharp))\b/g, (m, name) => MUSESCORE_SYMBOLS[name]) + '<')
+}
+
+/** SMuFL symbol names MuseScore writes in text, as Unicode characters (others are dropped) */
+const MUSESCORE_SYMBOLS = {
+	accidentalFlat: '♭',
+	accidentalSharp: '♯',
+	accidentalNatural: '♮',
+	accidentalDoubleFlat: '𝄫',
+	accidentalDoubleSharp: '𝄪',
+	flat: '♭',
+	sharp: '♯',
+	natural: '♮',
 }
 
 /**

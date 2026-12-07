@@ -27,7 +27,7 @@ class ApiController extends Controller {
 	/**
 	 * Supported extensions (MuseScore files are converted client-side via webmscore)
 	 */
-	private const SUPPORTED_EXTENSIONS = ['mxml', 'xml', 'musicxml', 'mxl', 'mei', 'gp', 'gpx', 'gp3', 'gp4', 'gp5', 'mscz', 'mscx'];
+	private const SUPPORTED_EXTENSIONS = ['mxml', 'xml', 'musicxml', 'mxl', 'mscz', 'mscx'];
 
 	public function __construct(
 		string $appName,
