@@ -1213,14 +1213,17 @@ export default {
 	background-color: var(--color-background-dark);
 }
 
+/* the score is printed music: a white sheet in every theme. The sheet is the container, not
+   the SVG: OSMD draws the cursor behind the SVG (negative z-index), inside this stacking
+   context, so the SVG must stay transparent */
 .osmd-container {
+	position: relative;
+	z-index: 0;
+	isolation: isolate;
+	box-sizing: border-box;
 	width: 100%;
 	min-height: 800px;
 	padding: 0;
-}
-
-/* the score is printed music: a white sheet in every theme */
-.osmd-container :deep(svg) {
 	background-color: #fff;
 	border: 1px solid var(--color-border);
 	border-radius: var(--border-radius-large);
