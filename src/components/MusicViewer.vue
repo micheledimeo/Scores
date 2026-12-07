@@ -480,6 +480,11 @@ export default {
 				instance.EngravingRules.FingeringPosition = 0 // PlacementEnum.Above
 				instance.EngravingRules.FingeringPositionFromXML = false
 				instance.EngravingRules.FingeringTextSize = 1.2
+				// narrow screens: OSMD centres the title without regard to the composer on the right
+				if (osmdContainer.value.clientWidth / zoomLevel.value < 1000) {
+					instance.EngravingRules.SheetTitleHeight = 2.6
+					instance.EngravingRules.SheetComposerHeight = 1.6
+				}
 				osmd.value = markRaw(instance)
 
 				let xmlContent
@@ -992,6 +997,10 @@ export default {
 .music-viewer {
 	display: flex;
 	flex-direction: column;
+	/* never wider than the app content: the score is drawn for the width it gets */
+	flex: 1 1 auto;
+	width: 100%;
+	min-width: 0;
 	height: 100vh;
 	min-height: 100vh;
 	margin: 0;
@@ -1152,6 +1161,18 @@ export default {
 	font-variant-numeric: tabular-nums;
 }
 
+/* no spin buttons: they hide the digits in a narrow field (type, or use ↑/↓ in the field) */
+.field__input {
+	-moz-appearance: textfield;
+	appearance: textfield;
+}
+
+.field__input::-webkit-inner-spin-button,
+.field__input::-webkit-outer-spin-button {
+	margin: 0;
+	-webkit-appearance: none;
+}
+
 .field__input:hover:not(:disabled) {
 	border-color: var(--color-primary-element);
 }
@@ -1206,6 +1227,7 @@ export default {
 
 .sheet-viewer {
 	flex: 1;
+	min-width: 0;
 	min-height: 0;
 	overflow-x: hidden;
 	overflow-y: auto;

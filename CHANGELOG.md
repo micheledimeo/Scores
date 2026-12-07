@@ -5,6 +5,13 @@ All notable changes to the Scores app will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.11.4] - 2026-12-07
+
+### Fixed
+- In windows narrower than the score's first drawing, the viewer grew wider than the window and only the left part of the score was visible: the score is now always drawn for the available width
+- The BPM field showed "1…" in desktop browsers: no spin buttons in the number fields
+- On narrow screens the title no longer overlaps the composer
+
 ## [0.11.3] - 2026-12-07
 
 ### Fixed
