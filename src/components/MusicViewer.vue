@@ -198,7 +198,6 @@
 						<template #icon>
 							<Headphones :size="18" />
 						</template>
-						{{ t('scores', 'Solo') }}
 					</NcButton>
 					<NcButton
 						:variant="channel.state === 'mute' ? 'error' : 'tertiary'"
@@ -210,7 +209,6 @@
 						<template #icon>
 							<VolumeOff :size="18" />
 						</template>
-						{{ t('scores', 'Mute') }}
 					</NcButton>
 				</div>
 			</div>
@@ -1254,9 +1252,9 @@ export default {
 
 /* Mixer: one row per part */
 .mixer {
-	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-	gap: 4px 16px;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 32px;
 	flex-basis: 100%;
 	max-height: 40vh;
 	overflow-y: auto;
@@ -1267,13 +1265,16 @@ export default {
 .mixer__part {
 	display: flex;
 	align-items: center;
-	gap: 4px;
+	gap: 2px;
 	min-width: 0;
 }
 
+/* name followed right away by its Solo and Mute icons */
 .mixer__name {
-	flex: 1;
+	flex: 0 1 auto;
+	max-width: 16em;
 	min-width: 0;
+	margin-inline-end: 6px;
 	overflow: hidden;
 	white-space: nowrap;
 	text-overflow: ellipsis;
@@ -1504,8 +1505,17 @@ export default {
 		display: none;
 	}
 
+	/* phones: one part per row, icons aligned in a column after the longest name */
 	.mixer {
-		grid-template-columns: 1fr;
+		display: grid;
+		grid-template-columns: minmax(0, max-content) auto auto;
+		justify-content: start;
+		align-items: center;
+		gap: 0 2px;
+	}
+
+	.mixer__part {
+		display: contents;
 	}
 
 	.sheet-viewer {

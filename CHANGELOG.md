@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## 0.20.3
 
 - Automatic scrolling leaves more room above the current system.
+- Mixer: Solo and Mute shown as icons, right next to each part name.
 
 ## 0.20.2
 
