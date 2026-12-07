@@ -35,7 +35,7 @@ Display, play, and manage MusicXML and MuseScore files directly in Nextcloud usi
 
 ## Compatibility
 
-- **Nextcloud**: 30.x - 34.x (tested on 34.0.6)
+- **Nextcloud**: 30.x - 35.x (tested on 34.0.6 and 35.0.3)
 - **PHP**: 8.1 - 8.5 (tested on 8.3)
 - **Node.js**: 20.x or later
 - **npm**: 10.x or later
@@ -45,7 +45,7 @@ Display, play, and manage MusicXML and MuseScore files directly in Nextcloud usi
 
 ### Prerequisites
 
-- Nextcloud 30.x - 34.x
+- Nextcloud 30.x - 35.x
 - PHP 8.1 or later (8.2+ recommended)
 - Node.js 20 or later
 - npm 10 or later

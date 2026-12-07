@@ -5,6 +5,11 @@ All notable changes to the Scores app will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.10.1] - 2026-12-07
+
+### Added
+- **Nextcloud 35 support**: compatibility range is now Nextcloud 30 – 35 (tested on Nextcloud Hub 26 Summer, 35.0.3)
+
 ## [0.10.0] - 2026-12-07
 
 ### Added
