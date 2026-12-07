@@ -5,6 +5,37 @@ All notable changes to the Scores app will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.11.0] - 2026-12-07
+
+New playback engine: the score is played as written.
+
+### Fixed (playback accuracy)
+- **Transposing instruments** sounded at written pitch (B♭ trumpets and clarinets a tone too high, E♭ alto saxes a major sixth too high): `<transpose>` is now applied
+- **Tempo**: the score's tempo is used (it was always reset to 120 BPM), with all tempo changes; rit./accel. are played as gradual changes; fermatas hold the note
+- **Percussion** was played as piano notes (or not at all): unpitched parts play a General MIDI drum kit (bass drum, snare, toms, cymbals, hi-hat, triangle, wood block, …) mapped from `<midi-unpitched>`
+- **Ties** of more than two notes, and ties through repeated measures, are held for their whole length; long notes no longer fade out after the 3 s of the sample (sustain loop)
+- **Repeats, voltas, D.C./D.S./coda** follow OSMD's playback order; the cursor, the measure counter and the time follow the music exactly (no more skipped or doubled cursor moves)
+- **Dynamics** (pp…ff, sfz, fp, crescendo/diminuendo hairpins) and **articulations** (staccato, staccatissimo, tenuto, accents, marcato, portato, slurs, breath marks) change loudness and note length; staccato is no longer louder
+- Grace notes, arpeggios, single-note tremolos/rolls, part volume and pan from the score
+- Instruments: when an exporter writes the piano for every part, or a program of another family, the part name decides (e.g. "Sousaphone", "Euphonium", "Bass Tuba")
+- Time and progress were estimated assuming 4/4: they are now exact, for any meter and tempo
+- Titles and lyrics with accented letters in MusicXML files were garbled (UTF-8 decoding)
+- MuseScore volta labels showed `<font size="11"/>` markup
+
+### Added
+- **MuseScore files (.mscz, .mscx) play back** (they were view-only)
+- Mixer: one channel per part (parts with the same instrument were grouped); mute/solo act immediately, also on sounding notes
+- Tempo can be changed while playing, without a gap; BPM range 20–300
+- Keyboard: F returns to the start, L toggles loop, M toggles the mixer
+- Translations of the new texts (DE, ES, FR, IT, NL)
+
+### Changed
+- OpenSheetMusicDisplay 1.9 → 3.0 (faster loading, better repeat/tie handling)
+- `osmd-audio-player` (unmaintained since 2022) replaced by the app's own engine (`src/playback/`): Web Audio look-ahead scheduling on the audio clock, output-latency compensated cursor, samples decoded only for the notes the score uses
+- @nextcloud/vue 9.15, @nextcloud/dialogs 7.6 (Vue 3), Vue 3.5.47; components imported one by one: JavaScript bundle 2.68 → 2.48 MB, CSS 297 → 94 KB
+- Layout fixes for @nextcloud/vue 9.15 (navigation toggle no longer covers the Play button; help button beside the title; navigation closes once on mobile)
+- The score view follows the cursor by scrolling only the score area
+
 ## [0.10.1] - 2026-12-07
 
 ### Added

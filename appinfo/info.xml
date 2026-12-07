@@ -9,20 +9,20 @@
   <id>scores</id>
   <name>Scores</name>
   <summary>View and play MusicXML scores</summary>
-  <description><![CDATA[Display and play MusicXML and related music notation formats inside Nextcloud using OpenSheetMusicDisplay.
+  <description><![CDATA[Display and play MusicXML and MuseScore scores inside Nextcloud, using OpenSheetMusicDisplay.
 
 Features:
-- 🎼 Sheet Music Display: Render MusicXML, compressed MusicXML (.mxl), and other formats
-- ▶️ Advanced Playback: Play, pause, stop, and loop with real-time cursor tracking
-- 🎚️ Instrument Mixer: Individual volume control for each instrument/channel
-- 🎵 Tempo & Volume Control: Precise BPM adjustment (40-240) and master volume
-- 📊 Progress Tracking: Visual progress bar with time and measure indicators
-- ⌨️ Keyboard Shortcuts: Space (play/pause), arrows (navigate), +/- (zoom)
-- 🔍 Smart Search: Real-time search across all scores and folders
-- 📱 Responsive Design: Adaptive layout with collapsible sidebar
+- 🎼 Sheet Music Display: MusicXML (.musicxml, .xml, .mxml), compressed MusicXML (.mxl) and MuseScore (.mscz, .mscx, converted in the browser)
+- ▶️ Faithful Playback: sounding pitch of transposing instruments, the score's tempo and tempo changes, repeats and voltas, dynamics, articulations and percussion
+- 🎯 Cursor in Sync: the cursor, measure counter and time follow what you hear
+- 🎚️ Instrument Mixer: play, solo or mute each part of the score
+- 🎵 Tempo & Volume: change the BPM (20–300) even while playing, and the master volume
+- ⌨️ Keyboard Shortcuts: Space (play/pause), ←/→ (measures), ↑/↓ (zoom), F (start), L (loop), M (mixer)
+- 🔍 Smart Search: real-time search across all scores and folders
+- 📱 Responsive Design: adaptive layout with collapsible sidebar
 ]]></description>
 
-  <version>0.10.1</version>
+  <version>0.11.0</version>
   <licence>agpl</licence>
   <author mail="micheledimeo@gmail.com">Michele</author>
   <namespace>Scores</namespace>

@@ -131,7 +131,7 @@
 									<li><span class="tip-key"><kbd>F</kbd></span><span class="tip-desc">{{ t('scores', 'Return to start') }}</span></li>
 									<li><span class="tip-key"><kbd>←</kbd> <kbd>→</kbd></span><span class="tip-desc">{{ t('scores', 'Navigate between measures') }}</span></li>
 									<li><span class="tip-key"><kbd>↑</kbd> <kbd>↓</kbd></span><span class="tip-desc">{{ t('scores', 'Zoom in / out') }}</span></li>
-									<li><span class="tip-desc">{{ t('scores', 'Adjust BPM and Vol in the playback bar.') }}<br>{{ t('scores', 'MuseScore files (.mscz, .mscx) are view-only.') }}<br>{{ t('scores', 'Use the Files app to upload new scores and manage sharing.') }}</span></li>
+									<li><span class="tip-desc">{{ t('scores', 'Adjust BPM and Vol in the playback bar.') }}<br>{{ t('scores', 'MuseScore files (.mscz, .mscx) are converted automatically.') }}<br>{{ t('scores', 'Use the Files app to upload new scores and manage sharing.') }}</span></li>
 								</ul>
 							</div>
 							<div class="license-info">
@@ -314,7 +314,7 @@
 							<p>{{ t('scores', 'Once you have a score open, you can play it back using the playback controls at the bottom of the screen. Press the play button or hit the Space bar on your keyboard to start playback. The app will highlight the current measure being played, making it easy to follow along. You can pause at any time by pressing Space again, or return to the beginning by pressing the F key.') }}</p>
 
 							<h4>{{ t('scores', 'Adjusting Playback') }}</h4>
-							<p>{{ t('scores', 'The playback bar at the bottom gives you full control over how your music sounds. You can adjust the tempo (speed) anywhere from 40 to 240 BPM to practice at your own pace. The volume slider lets you control the overall loudness. For more advanced control, click the mixer icon to adjust the volume of individual instruments in your score independently.') }}</p>
+							<p>{{ t('scores', 'The playback bar at the bottom gives you full control over how your music sounds. Playback starts at the tempo written in the score and follows its tempo changes, repeats and dynamics; set the BPM anywhere from 20 to 300 to practice at your own pace. The volume slider lets you control the overall loudness. Click the mixer icon to play, solo or mute each instrument of your score.') }}</p>
 
 							<h4>{{ t('scores', 'Navigation and Viewing') }}</h4>
 							<p>{{ t('scores', 'Use the arrow keys on your keyboard to move through your score: left and right arrows jump between measures, while up and down arrows zoom in and out. You can also click directly on any measure to jump to that point in the score. The zoom controls help you see details clearly or get an overview of the entire page.') }}</p>
@@ -323,7 +323,7 @@
 							<p>{{ t('scores', 'The sidebar search box lets you quickly find any score by name. Just start typing and the list will filter in real-time. To add new scores to your library, use the Nextcloud Files app to upload MusicXML or MuseScore files. The app automatically detects and adds them to your library. You can organize your scores into folders and they will appear in the sidebar organized by those folders.') }}</p>
 
 							<h4>{{ t('scores', 'File Format Notes') }}</h4>
-							<p>{{ t('scores', 'MuseScore files (.mscz and .mscx) can be viewed in Scores, but playback is not available for these files. For full playback support, we recommend converting your MuseScore files to MusicXML format using MuseScore\'s export function. MusicXML files provide the best experience with full playback capabilities.') }}</p>
+							<p>{{ t('scores', 'MuseScore files (.mscz and .mscx) are converted to MusicXML in your browser when you open them, and play back like MusicXML files. The first MuseScore file you open takes a few seconds longer while the converter loads.') }}</p>
 						</div>
 
 						<div class="readme-section">
@@ -331,7 +331,7 @@
 							<ul>
 								<li><strong>MusicXML</strong> (.xml, .musicxml, .mxml) - {{ t('scores', 'Full playback support') }}</li>
 								<li><strong>MusicXML Compressed</strong> (.mxl) - {{ t('scores', 'Full playback support') }}</li>
-								<li><strong>MuseScore</strong> (.mscz, .mscx) - {{ t('scores', 'View-only with automatic conversion (no playback)') }}</li>
+								<li><strong>MuseScore</strong> (.mscz, .mscx) - {{ t('scores', 'Automatic conversion, full playback') }}</li>
 								<li><strong>MEI</strong> (Music Encoding Initiative) - {{ t('scores', 'Full playback support') }}</li>
 								<li><strong>Guitar Pro</strong> (.gp, .gp3, .gp4, .gp5, .gpx) - {{ t('scores', 'Full playback support') }}</li>
 							</ul>
@@ -375,22 +375,20 @@
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
-import { showError } from '@nextcloud/dialogs'
+import { showError } from '@nextcloud/dialogs/toast'
 import { loadState } from '@nextcloud/initial-state'
 import { translate as t } from '@nextcloud/l10n'
 
-import {
-	NcContent,
-	NcAppNavigation,
-	NcAppNavigationItem,
-	NcAppContent,
-	NcCounterBubble,
-	NcEmptyContent,
-	NcModal,
-	NcLoadingIcon,
-	NcButton,
-	NcTextField
-} from '@nextcloud/vue'
+import NcContent from '@nextcloud/vue/components/NcContent'
+import NcAppNavigation from '@nextcloud/vue/components/NcAppNavigation'
+import NcAppNavigationItem from '@nextcloud/vue/components/NcAppNavigationItem'
+import NcAppContent from '@nextcloud/vue/components/NcAppContent'
+import NcCounterBubble from '@nextcloud/vue/components/NcCounterBubble'
+import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
+import NcModal from '@nextcloud/vue/components/NcModal'
+import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
+import NcButton from '@nextcloud/vue/components/NcButton'
+import NcTextField from '@nextcloud/vue/components/NcTextField'
 
 import Magnify from 'vue-material-design-icons/Magnify.vue'
 import Cog from 'vue-material-design-icons/Cog.vue'
@@ -592,11 +590,15 @@ export default {
 
 				// Close sidebar on mobile after selecting a file
 				if (window.innerWidth <= 1024) {
-					// Trigger Nextcloud's sidebar close by clicking the toggle button
-					const toggleButton = document.querySelector('.app-navigation-toggle')
-					if (toggleButton) {
-						toggleButton.click()
-					}
+					// Close Nextcloud's navigation with its toggle, unless it already closed itself
+					// (@nextcloud/vue 9.15+ closes it on mobile when an item is clicked: a second
+					// click would open it again)
+					setTimeout(() => {
+						const toggleButton = document.querySelector('.app-navigation-toggle')
+						if (toggleButton?.getAttribute('aria-expanded') === 'true') {
+							toggleButton.click()
+						}
+					}, 0)
 				}
 			} catch (error) {
 				showError('Failed to load file')
@@ -1084,25 +1086,27 @@ export default {
 }
 
 /* Welcome title with icon */
+/* Title centered, help button right next to it: a grid keeps them apart at any width */
 .welcome-title-with-icon {
-	display: flex;
+	display: grid;
+	grid-template-columns: 1fr auto 1fr;
 	align-items: center;
+	column-gap: 8px;
 	width: 100%;
 	max-width: 800px;
 	margin: 0 auto;
-	position: relative;
 }
 
 .welcome-title-with-icon span {
-	flex: 1;
+	grid-column: 2;
 	text-align: center;
 	font-size: 1.5em;
 	font-weight: 600;
 }
 
 .welcome-title-with-icon button {
-	position: absolute;
-	right: 0;
+	grid-column: 3;
+	justify-self: start;
 }
 
 /* Welcome info container */

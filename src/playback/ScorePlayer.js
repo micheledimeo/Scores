@@ -1,0 +1,380 @@
+/**
+ * SPDX-FileCopyrightText: 2026 Michele <michele@ottoniascoppio.org>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ *
+ * ScorePlayer: plays a Timeline with the Web Audio API.
+ *
+ * - Look-ahead scheduling on the audio clock: a 25 ms timer schedules every note that starts in
+ *   the next 250 ms with its exact AudioContext time, so timing never depends on the main thread.
+ * - The playhead for the cursor is the audio clock minus the output latency, read once per
+ *   animation frame: the cursor moves when the note is heard, not when it is scheduled.
+ * - One mixer channel per part (not per General MIDI program), with the part's own volume and pan;
+ *   mute/solo act immediately, also on notes that are already sounding.
+ * - The tempo can change while playing: the clock is re-anchored at the current position.
+ */
+
+import { SampleLibrary } from './SampleLibrary.js'
+import { DrumKit } from './DrumKit.js'
+
+const LOOKAHEAD = 0.25 // seconds scheduled ahead of the audio clock
+const TIMER_INTERVAL = 25 // ms
+const START_DELAY = 0.06 // seconds between play() and the first note
+const ATTACK = 0.004 // seconds, avoids clicks at the start of a sample
+const RELEASE_TAU = 0.07 // time constant of the release after the note's end
+const RELEASE_TAIL = 0.45 // seconds a voice lives after its note end
+const STOP_TAU = 0.012 // fast release on pause/stop
+
+const velocityGain = (velocity) => (velocity / 127) ** 2 // MIDI velocity -> amplitude (40 log10 law)
+
+function lowerBound(array, time) {
+	let lo = 0
+	let hi = array.length
+	while (lo < hi) {
+		const mid = (lo + hi) >> 1
+		if (array[mid].time < time) lo = mid + 1
+		else hi = mid
+	}
+	return lo
+}
+
+export class ScorePlayer {
+	/**
+	 * @param {AudioContext} context
+	 * @param {object} timeline result of buildTimeline()
+	 * @param {object} [callbacks]
+	 * @param {function(number): void} [callbacks.onStep] the heard position moved to timeline step N
+	 * @param {function(): void} [callbacks.onEnd] the end of the score was reached
+	 */
+	constructor(context, timeline, { onStep, onEnd } = {}) {
+		this.context = context
+		this.timeline = timeline
+		this.onStep = onStep ?? (() => {})
+		this.onEnd = onEnd ?? (() => {})
+
+		this.samples = new SampleLibrary(context)
+		this.drums = new DrumKit(context)
+		this.resolvedSamples = new Map()
+
+		// master: volume -> gentle limiter -> speakers (many parts together must not clip)
+		this.masterGain = context.createGain()
+		this.masterGain.gain.value = 0.8
+		this.limiter = context.createDynamicsCompressor()
+		this.limiter.threshold.value = -10
+		this.limiter.knee.value = 8
+		this.limiter.ratio.value = 6
+		this.limiter.attack.value = 0.003
+		this.limiter.release.value = 0.25
+		this.masterGain.connect(this.limiter).connect(context.destination)
+
+		this.channels = timeline.parts.map(part => {
+			const input = context.createGain()
+			const mixer = context.createGain()
+			input.gain.value = part.volume ** 2 // MIDI channel volume (CC7) curve
+			let last = mixer
+			if (context.createStereoPanner && part.pan) {
+				const panner = context.createStereoPanner()
+				panner.pan.value = part.pan
+				mixer.connect(panner)
+				last = panner
+			}
+			input.connect(mixer)
+			last.connect(this.masterGain)
+			return { input, mixer }
+		})
+
+		this.tempoFactor = 1
+		this.position = 0 // timeline step where playback starts or was paused
+		this.stepIndex = 0
+		this.playing = false
+		this.voices = new Set()
+		this.timer = null
+		this.frame = null
+	}
+
+	get duration() {
+		return this.timeline.duration
+	}
+
+	/** Seconds of output latency: what is scheduled now is heard this much later */
+	get latency() {
+		const c = this.context
+		return Number.isFinite(c.outputLatency) && c.outputLatency > 0 ? c.outputLatency : (c.baseLatency || 0)
+	}
+
+	/**
+	 * Load and decode the samples of all notes the score uses.
+	 *
+	 * @param {function(number, number): void} [onProgress]
+	 */
+	async prepare(onProgress) {
+		const requests = this.timeline.parts
+			.filter(part => !part.isPercussion && part.notes.size)
+			.map(part => ({ program: part.program, notes: part.notes }))
+		await this.samples.preload(requests, onProgress)
+		for (const { program, notes } of requests) {
+			for (const midi of notes) {
+				this.resolvedSamples.set(`${program}:${midi}`, await this.samples.getSample(program, midi))
+			}
+		}
+	}
+
+	/** Score time (seconds at tempo factor 1) for an AudioContext time */
+	scoreTimeAt(contextTime) {
+		return this.anchorScore + (contextTime - this.anchorContext) * this.tempoFactor
+	}
+
+	contextTimeOf(scoreTime) {
+		return this.anchorContext + (scoreTime - this.anchorScore) / this.tempoFactor
+	}
+
+	/** Current heard position in score seconds (tempo factor 1) */
+	get currentScoreTime() {
+		if (!this.playing) return this.timeline.steps[this.position]?.time ?? 0
+		return Math.max(this.anchorScore, this.scoreTimeAt(this.context.currentTime - this.latency))
+	}
+
+	/**
+	 * @param {number} [fromStep] timeline step to start from (default: where it was paused)
+	 */
+	async play(fromStep = this.position) {
+		if (this.playing) return
+		if (this.context.state !== 'running') await this.context.resume()
+		const steps = this.timeline.steps
+		if (!steps.length) return
+		this.position = Math.min(Math.max(0, fromStep), steps.length - 1)
+		this.stepIndex = this.position
+		this.anchorScore = steps[this.position].time
+		this.anchorContext = this.context.currentTime + START_DELAY
+		this.eventIndex = lowerBound(this.timeline.events, this.anchorScore - 1e-6)
+		this.playing = true
+		this.schedule()
+		this.timer = setInterval(() => this.schedule(), TIMER_INTERVAL)
+		this.frame = requestAnimationFrame(() => this.tick())
+	}
+
+	pause() {
+		if (!this.playing) return
+		this.position = this.stepIndex
+		this.halt()
+	}
+
+	stop() {
+		this.halt()
+		this.position = 0
+		this.stepIndex = 0
+	}
+
+	/** Move to a timeline step; keeps playing if it was playing */
+	async seek(step) {
+		const wasPlaying = this.playing
+		this.halt()
+		this.position = Math.min(Math.max(0, step), this.timeline.steps.length - 1)
+		this.stepIndex = this.position
+		if (wasPlaying) await this.play(this.position)
+	}
+
+	/**
+	 * Playback speed relative to the score's tempi (1 = as written). Changes while playing
+	 * continue from the current position without a gap.
+	 *
+	 * @param {number} factor
+	 */
+	setTempoFactor(factor) {
+		if (!(factor > 0)) return
+		if (!this.playing) {
+			this.tempoFactor = factor
+			return
+		}
+		const now = this.context.currentTime
+		const scoreNow = this.scoreTimeAt(now)
+		// notes scheduled but not started yet were timed for the old tempo: reschedule them
+		for (const voice of [...this.voices]) {
+			if (voice.start > now) {
+				voice.stop(now)
+				this.voices.delete(voice)
+			}
+		}
+		this.anchorScore = scoreNow
+		this.anchorContext = now
+		this.tempoFactor = factor
+		this.eventIndex = lowerBound(this.timeline.events, scoreNow + 1e-6)
+		this.schedule()
+	}
+
+	/** @param {number} volume 0..1 */
+	setVolume(volume) {
+		const now = this.context.currentTime
+		this.masterGain.gain.cancelScheduledValues(now)
+		this.masterGain.gain.setTargetAtTime(Math.max(0, volume), now, 0.02)
+	}
+
+	/**
+	 * Mixer gain of a part (0 = muted), applied at once, also to sounding notes.
+	 *
+	 * @param {number} partIndex
+	 * @param {number} gain
+	 */
+	setPartGain(partIndex, gain) {
+		const channel = this.channels[partIndex]
+		if (!channel) return
+		const now = this.context.currentTime
+		channel.mixer.gain.cancelScheduledValues(now)
+		channel.mixer.gain.setTargetAtTime(gain, now, 0.015)
+	}
+
+	dispose() {
+		this.halt()
+		try {
+			this.masterGain.disconnect()
+			this.limiter.disconnect()
+		} catch (e) {
+			// already disconnected
+		}
+	}
+
+	/* ------------------------------------------------------------------------------------ */
+
+	halt() {
+		this.playing = false
+		if (this.timer) clearInterval(this.timer)
+		if (this.frame) cancelAnimationFrame(this.frame)
+		this.timer = null
+		this.frame = null
+		const now = this.context.currentTime
+		for (const voice of this.voices) voice.stop(now)
+		this.voices.clear()
+	}
+
+	schedule() {
+		if (!this.updatePosition()) return
+		const events = this.timeline.events
+		const horizon = this.context.currentTime + LOOKAHEAD
+		while (this.eventIndex < events.length) {
+			const event = events[this.eventIndex]
+			const when = this.contextTimeOf(event.time)
+			if (when > horizon) break
+			this.startVoice(event, Math.max(when, this.context.currentTime))
+			this.eventIndex++
+		}
+	}
+
+	/** Animation-frame loop: smooth cursor movement while the page is visible */
+	tick() {
+		if (!this.updatePosition()) return
+		this.frame = requestAnimationFrame(() => this.tick())
+	}
+
+	/**
+	 * Follow the heard position: report step changes and the end of the score.
+	 * Called on every animation frame and by the scheduler timer, so the position stays right
+	 * also in a hidden page, where animation frames don't run.
+	 *
+	 * @return {boolean} still playing
+	 */
+	updatePosition() {
+		if (!this.playing) return false
+		const heard = this.scoreTimeAt(this.context.currentTime - this.latency)
+		const steps = this.timeline.steps
+		let index = this.stepIndex
+		while (index + 1 < steps.length && steps[index + 1].time <= heard + 1e-6) index++
+		if (index !== this.stepIndex) {
+			this.stepIndex = index
+			this.onStep(index)
+		}
+		if (heard >= this.timeline.duration + RELEASE_TAU * 4) {
+			this.halt()
+			this.position = 0
+			this.stepIndex = 0
+			this.onEnd()
+			return false
+		}
+		return true
+	}
+
+	startVoice(event, when) {
+		const part = this.timeline.parts[event.part]
+		const destination = this.channels[event.part].input
+		const duration = event.duration / this.tempoFactor
+		let voice
+		if (part.isPercussion) {
+			voice = this.drums.play(event.midi, when, event.velocity, destination, duration)
+		} else {
+			const sample = this.resolvedSamples.get(`${part.program}:${event.midi}`)
+			voice = sample
+				? this.playSample(sample, when, duration, event.velocity, destination)
+				: this.playTone(event.midi, when, duration, event.velocity, destination)
+		}
+		voice.start = when
+		this.voices.add(voice)
+		const forget = () => this.voices.delete(voice)
+		setTimeout(forget, Math.max(0, (voice.end - this.context.currentTime) * 1000 + 50))
+	}
+
+	playSample(sample, when, duration, velocity, destination) {
+		const c = this.context
+		const source = c.createBufferSource()
+		source.buffer = sample.buffer
+		source.playbackRate.value = sample.rate
+		// longer than the recording: sustain on the loop between zero crossings
+		if (duration * sample.rate > sample.loopEnd - 0.05) {
+			source.loop = true
+			source.loopStart = sample.loopStart
+			source.loopEnd = sample.loopEnd
+		}
+		const gain = c.createGain()
+		const amp = velocityGain(velocity)
+		gain.gain.setValueAtTime(0, when)
+		gain.gain.linearRampToValueAtTime(amp, when + ATTACK)
+		gain.gain.setValueAtTime(amp, when + duration)
+		gain.gain.setTargetAtTime(0, when + duration, RELEASE_TAU)
+		source.connect(gain).connect(destination)
+		source.start(when)
+		const end = when + duration + RELEASE_TAIL
+		source.stop(end)
+		return {
+			end,
+			stop: (at) => {
+				gain.gain.cancelScheduledValues(at)
+				gain.gain.setTargetAtTime(0, at, STOP_TAU)
+				try {
+					source.stop(at + 0.08)
+				} catch (e) {
+					// not started yet or already stopped
+				}
+			},
+		}
+	}
+
+	/** Fallback when a sample is missing: a soft triangle tone */
+	playTone(midi, when, duration, velocity, destination) {
+		const c = this.context
+		const osc = c.createOscillator()
+		const filter = c.createBiquadFilter()
+		const gain = c.createGain()
+		osc.type = 'triangle'
+		osc.frequency.value = 440 * 2 ** ((midi - 69) / 12)
+		filter.type = 'lowpass'
+		filter.frequency.value = 2500
+		const amp = velocityGain(velocity) * 0.5
+		gain.gain.setValueAtTime(0, when)
+		gain.gain.linearRampToValueAtTime(amp, when + 0.01)
+		gain.gain.setValueAtTime(amp, when + duration)
+		gain.gain.setTargetAtTime(0, when + duration, RELEASE_TAU)
+		osc.connect(filter).connect(gain).connect(destination)
+		osc.start(when)
+		const end = when + duration + RELEASE_TAIL
+		osc.stop(end)
+		return {
+			end,
+			stop: (at) => {
+				gain.gain.cancelScheduledValues(at)
+				gain.gain.setTargetAtTime(0, at, STOP_TAU)
+				try {
+					osc.stop(at + 0.08)
+				} catch (e) {
+					// already stopped
+				}
+			},
+		}
+	}
+}

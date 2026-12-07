@@ -10,7 +10,7 @@ Display, play, and manage MusicXML and MuseScore files directly in Nextcloud usi
 ## Features
 
 - 🎼 **Sheet Music Display**: Render MusicXML, MusicXML compressed (.mxl), MuseScore (.mscz, .mscx), and other music notation formats
-- 🎹 **MuseScore Integration**: Native support for MuseScore files with automatic client-side conversion to MusicXML (view-only, no playback)
+- 🎹 **MuseScore Integration**: Native support for MuseScore files with automatic client-side conversion to MusicXML and full playback
 - 🎨 **File Type Icons**: Visual differentiation between MuseScore files (FileMusic icon) and MusicXML files (MusicNote icon)
 - ▶️ **Advanced Playback Controls**: Play, pause, stop, and loop with real-time cursor tracking
 - 🎚️ **Instrument Mixer**: Individual volume control for each instrument/channel with solo/mute capabilities
@@ -27,7 +27,7 @@ Display, play, and manage MusicXML and MuseScore files directly in Nextcloud usi
 
 ## Supported Formats
 
-- **MuseScore** (.mscz, .mscx) - View-only with automatic conversion (no playback)
+- **MuseScore** (.mscz, .mscx) - Automatic conversion, full playback
 - **MusicXML** (.xml, .musicxml, .mxml) - Full playback support
 - **MusicXML Compressed** (.mxl) - Full playback support
 - **MEI** (Music Encoding Initiative) - Full playback support

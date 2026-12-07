@@ -7,10 +7,10 @@
 				<NcButton
 					v-if="!isPlaying"
 					type="primary"
-					:disabled="!isLoaded || isInitializing || isMuseScoreFile(fileName)"
+					:disabled="!isLoaded || isInitializing"
 					@click="play"
 					:aria-label="'Play'"
-					:title="isMuseScoreFile(fileName) ? 'Playback not available for MuseScore files' : 'Play (Space)'">
+					:title="'Play (Space)'">
 					<template #icon>
 						<Play :size="20" />
 					</template>
@@ -19,10 +19,10 @@
 				<!-- Pause button -->
 				<NcButton
 					v-if="isPlaying"
-					:disabled="!isLoaded || isInitializing || isMuseScoreFile(fileName)"
+					:disabled="!isLoaded || isInitializing"
 					@click="pause"
 					:aria-label="'Pause'"
-					:title="isMuseScoreFile(fileName) ? 'Playback not available for MuseScore files' : 'Pause (Space)'">
+					:title="'Pause (Space)'">
 					<template #icon>
 						<Pause :size="20" />
 					</template>
@@ -30,10 +30,10 @@
 
 				<!-- Stop button -->
 				<NcButton
-					:disabled="!isLoaded || isInitializing || (!isPlaying && currentTime === 0) || isMuseScoreFile(fileName)"
+					:disabled="!isLoaded || isInitializing || (!isPlaying && currentTime === 0)"
 					@click="stop"
 					:aria-label="'Stop'"
-					:title="isMuseScoreFile(fileName) ? 'Playback not available for MuseScore files' : 'Stop'">
+					:title="'Stop'">
 					<template #icon>
 						<Stop :size="20" />
 					</template>
@@ -41,11 +41,11 @@
 
 				<!-- Loop button -->
 				<NcButton
-					:disabled="!isLoaded || isInitializing || isMuseScoreFile(fileName)"
+					:disabled="!isLoaded || isInitializing"
 					@click="toggleLoop"
 					:class="{ 'loop-active': loopEnabled }"
 					:aria-label="loopEnabled ? 'Loop enabled' : 'Loop disabled'"
-					:title="isMuseScoreFile(fileName) ? 'Playback not available for MuseScore files' : (loopEnabled ? 'Loop enabled (L)' : 'Loop disabled (L)')">
+					:title="(loopEnabled ? 'Loop enabled (L)' : 'Loop disabled (L)')">
 					<template #icon>
 						<Repeat :size="20" />
 					</template>
@@ -53,11 +53,11 @@
 
 				<!-- Mixer toggle button -->
 				<NcButton
-					:disabled="!isLoaded || isInitializing || mixerChannels.length === 0 || isMuseScoreFile(fileName)"
+					:disabled="!isLoaded || isInitializing || mixerChannels.length === 0"
 					@click="toggleMixer"
 					:class="{ 'mixer-active': showMixer }"
 					:aria-label="showMixer ? 'Hide mixer' : 'Show mixer'"
-					:title="isMuseScoreFile(fileName) ? 'Playback not available for MuseScore files' : (showMixer ? 'Hide mixer (M)' : 'Show mixer (M)')">
+					:title="(showMixer ? 'Hide mixer (M)' : 'Show mixer (M)')">
 					<template #icon>
 						<Tune :size="20" />
 					</template>
@@ -65,7 +65,7 @@
 			</div>
 
 		<!-- Progress bar -->
-		<div class="progress-section" :class="{ 'disabled-controls': isMuseScoreFile(fileName) }">
+		<div class="progress-section">
 			<div class="progress-bar">
 				<div class="progress-fill" :style="{ width: progressPercent + '%' }"></div>
 			</div>
@@ -79,7 +79,7 @@
 		</div>
 
 		<!-- Tempo and Volume controls grouped -->
-		<div class="tempo-volume-group" :class="{ 'disabled-controls': isMuseScoreFile(fileName) }">
+		<div class="tempo-volume-group">
 			<!-- Tempo control -->
 			<div class="tempo-control">
 				<span class="unit-label">BPM</span>
@@ -87,22 +87,22 @@
 					id="tempo-input"
 					v-model.number="tempo"
 					type="number"
-					min="40"
-					max="240"
+					:min="TEMPO_MIN"
+					:max="TEMPO_MAX"
 					step="1"
 					class="tempo-input"
-					:disabled="!isLoaded || isInitializing || isMuseScoreFile(fileName)"
+					:disabled="!isLoaded || isInitializing"
 					@change="updateTempo"
 					@keyup.enter="updateTempo">
 				<input
 					id="tempo-slider"
 					v-model.number="tempo"
 					type="range"
-					min="40"
-					max="240"
+					:min="TEMPO_MIN"
+					:max="TEMPO_MAX"
 					step="1"
 					class="tempo-slider"
-					:disabled="!isLoaded || isInitializing || isMuseScoreFile(fileName)"
+					:disabled="!isLoaded || isInitializing"
 					@input="updateTempo">
 			</div>
 
@@ -117,7 +117,7 @@
 					max="100"
 					step="1"
 					class="volume-input"
-					:disabled="!isLoaded || isInitializing || isMuseScoreFile(fileName)"
+					:disabled="!isLoaded || isInitializing"
 					@change="updateVolume"
 					@keyup.enter="updateVolume">
 				<input
@@ -128,7 +128,7 @@
 					max="100"
 					step="1"
 					class="volume-slider"
-					:disabled="!isLoaded || isInitializing || isMuseScoreFile(fileName)"
+					:disabled="!isLoaded || isInitializing"
 					@input="updateVolume">
 			</div>
 		</div>
@@ -161,7 +161,7 @@
 				:disabled="!isLoaded"
 				@click="toggleFullscreen"
 				:aria-label="isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'"
-				:title="isFullscreen ? 'Exit fullscreen (Esc)' : 'Enter fullscreen (F)'">
+				:title="isFullscreen ? 'Exit fullscreen (Esc)' : 'Enter fullscreen'">
 				<template #icon>
 					<Fullscreen v-if="!isFullscreen" :size="20" />
 					<FullscreenExit v-else :size="20" />
@@ -258,18 +258,20 @@
 </template>
 
 <script>
+/**
+ * SPDX-FileCopyrightText: 2025 Michele <michele@ottoniascoppio.org>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
 import { ref, onMounted, onBeforeUnmount, markRaw, watch, nextTick } from 'vue'
-import { showError, showSuccess } from '@nextcloud/dialogs'
+import { showError } from '@nextcloud/dialogs/toast'
 import { translate as t } from '@nextcloud/l10n'
-import axios from '@nextcloud/axios'
-import { generateUrl } from '@nextcloud/router'
 
-import { NcButton, NcLoadingIcon } from '@nextcloud/vue'
+import NcButton from '@nextcloud/vue/components/NcButton'
+import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 
 import { OpenSheetMusicDisplay } from 'opensheetmusicdisplay'
-import PlaybackEngine from 'osmd-audio-player'
-import { SoundfontPlayer } from 'osmd-audio-player/dist/players/SoundfontPlayer'
-import { MixerInstrumentPlayer, InstrumentState } from '../utils/MixerInstrumentPlayer'
+import { buildTimeline } from '../playback/Timeline.js'
+import { ScorePlayer } from '../playback/ScorePlayer.js'
 import { isMuseScoreFile, convertToMusicXML } from '../utils/MuseScoreConverter'
 
 import Play from 'vue-material-design-icons/Play.vue'
@@ -281,6 +283,26 @@ import MagnifyMinusOutline from 'vue-material-design-icons/MagnifyMinusOutline.v
 import Tune from 'vue-material-design-icons/Tune.vue'
 import Fullscreen from 'vue-material-design-icons/Fullscreen.vue'
 import FullscreenExit from 'vue-material-design-icons/FullscreenExit.vue'
+
+/** Mixer channel states, cycled Play -> Solo -> Mute -> Play */
+const InstrumentState = { PLAY: 'play', SOLO: 'solo', MUTE: 'mute' }
+
+const TEMPO_MIN = 20
+const TEMPO_MAX = 300
+
+/**
+ * Decode the base64 file content: MXL (zip) stays a binary string for OSMD, MusicXML text is
+ * decoded as UTF-8 (atob() alone turns accented letters in titles and lyrics into mojibake).
+ *
+ * @param {string} base64
+ * @return {string}
+ */
+function decodeScoreContent(base64) {
+	const binary = atob(base64)
+	if (binary.startsWith('PK')) return binary
+	const bytes = Uint8Array.from(binary, c => c.charCodeAt(0))
+	return new TextDecoder('utf-8').decode(bytes)
+}
 
 export default {
 	name: 'MusicViewer',
@@ -318,66 +340,58 @@ export default {
 	},
 	emits: ['playback-state-changed', 'welcome-closed'],
 	setup(props, { emit }) {
-		// Refs
 		const osmdContainer = ref(null)
 		const osmd = ref(null)
-		const playbackManager = ref(null)
-		const mixerPlayer = ref(null)
+		const audioContext = ref(null)
 		const mixerChannels = ref([])
 		const showMixer = ref(false)
-		const audioContext = ref(null)
 		const loading = ref(true)
 		const isLoaded = ref(false)
 		const isPlaying = ref(false)
 		const isInitializing = ref(false)
 		const isCleaningUp = ref(false)
 		const tempo = ref(120)
+		const scoreTempo = ref(120) // the score's own initial tempo (quarter notes per minute)
 		const volume = ref(80)
-		// Set default zoom based on screen size: 0.7 for mobile, 1.0 for desktop
 		const isMobile = window.innerWidth <= 768
 		const zoomLevel = ref(isMobile ? 0.7 : 1.0)
 		const isFullscreen = ref(false)
 		const currentTime = ref(0)
 		const totalDuration = ref(0)
 		const progressPercent = ref(0)
-		const progressInterval = ref(null)
 		const loopEnabled = ref(false)
-		const showWelcome = ref(false) // TEMP: Disabled for testing
+		const showWelcome = ref(false)
 		const currentMeasure = ref(0)
 		const totalMeasures = ref(0)
-		const playbackStartTime = ref(0) // AudioContext time when playback started
-		const playbackStartOffset = ref(0) // Offset if starting from middle of score
-		const currentTimestep = ref(0) // Current timestep for playback synchronization
-
-		// Debug info for mobile
 		const debugInfo = ref([])
+
+		// Not reactive: large objects that Vue must not proxy
+		let player = null
+		let timeline = null
+		let progressTimer = null
+		let preparePromise = null
+
+		// Translations for the welcome screen
+		const welcomeTitle = ref(t('scores', 'Welcome to Scores'))
+		const quickTipsTitle = ref(t('scores', 'Quick Tips'))
+		const keyboardShortcutsTitle = ref(t('scores', 'Keyboard Shortcuts'))
+		const playPauseText = ref(t('scores', 'Play/Pause'))
+		const navigateMeasuresText = ref(t('scores', 'Navigate between measures'))
+		const zoomText = ref(t('scores', 'Zoom in / out'))
+		const fullscreenText = ref(t('scores', 'Return to start'))
+		const playbackControlsTitle = ref(t('scores', 'Playback Controls'))
+		const playbackControlsDesc = ref(t('scores', 'Use the control bar to play, pause, stop, and loop your music. Adjust tempo and volume as needed.'))
+		const zoomTitle = ref(t('scores', 'Zoom'))
+		const zoomDesc = ref(t('scores', 'Use arrow up/down buttons or keyboard shortcuts to zoom in and out of the score.'))
+		const loopModeTitle = ref(t('scores', 'Loop Mode'))
+		const loopModeDesc = ref(t('scores', 'Click the repeat button to enable continuous playback. The music will restart automatically when finished.'))
+		const gotItText = ref(t('scores', 'Got it!'))
+
 		const addDebugInfo = (message) => {
-			const timestamp = new Date().toLocaleTimeString()
-			debugInfo.value.push(`[${timestamp}] ${message}`)
-			console.log(message)
-			// Keep only last 10 messages
-			if (debugInfo.value.length > 10) {
-				debugInfo.value.shift()
-			}
+			debugInfo.value.push(`[${new Date().toLocaleTimeString()}] ${message}`)
+			if (debugInfo.value.length > 10) debugInfo.value.shift()
 		}
 
-		// Translations for welcome screen
-		const welcomeTitle = ref(t('musicxmlviewer', 'Welcome to MusicXML Viewer'))
-		const quickTipsTitle = ref(t('musicxmlviewer', 'Quick Tips'))
-		const keyboardShortcutsTitle = ref(t('musicxmlviewer', 'Keyboard Shortcuts'))
-		const playPauseText = ref(t('musicxmlviewer', 'Play/Pause'))
-		const navigateMeasuresText = ref(t('musicxmlviewer', 'Navigate measures and start playback'))
-		const zoomText = ref(t('musicxmlviewer', 'Zoom in/out'))
-		const fullscreenText = ref(t('musicxmlviewer', 'Toggle fullscreen'))
-		const playbackControlsTitle = ref(t('musicxmlviewer', 'Playback Controls'))
-		const playbackControlsDesc = ref(t('musicxmlviewer', 'Use the control bar to play, pause, stop, and loop your music. Adjust tempo and volume as needed.'))
-		const zoomTitle = ref(t('musicxmlviewer', 'Zoom'))
-		const zoomDesc = ref(t('musicxmlviewer', 'Use arrow up/down buttons or keyboard shortcuts to zoom in and out of the score.'))
-		const loopModeTitle = ref(t('musicxmlviewer', 'Loop Mode'))
-		const loopModeDesc = ref(t('musicxmlviewer', 'Click the repeat button to enable continuous playback. The music will restart automatically when finished.'))
-		const gotItText = ref(t('musicxmlviewer', 'Got it!'))
-
-		// Format time in mm:ss
 		const formatTime = (seconds) => {
 			if (!seconds || isNaN(seconds)) return '0:00'
 			const mins = Math.floor(seconds / 60)
@@ -385,55 +399,31 @@ export default {
 			return `${mins}:${secs.toString().padStart(2, '0')}`
 		}
 
-		// Watch playing state and emit to parent
-		watch(isPlaying, (newVal) => {
-			emit('playback-state-changed', newVal)
+		const tempoFactor = () => (scoreTempo.value > 0 ? tempo.value / scoreTempo.value : 1)
+
+		watch(isPlaying, (value) => emit('playback-state-changed', value))
+		watch(() => props.forceShowWelcome, (value) => {
+			if (value) showWelcome.value = true
 		})
 
-		// Watch for forced welcome screen display
-		watch(() => props.forceShowWelcome, (newVal) => {
-			if (newVal) {
-				showWelcome.value = true
-			}
-		})
+		/* ------------------------------------------------------------------ score -------- */
 
-		// Load score
 		const loadScore = async () => {
 			try {
 				loading.value = true
-				isCleaningUp.value = false // Reset cleanup flag
-				console.log('MusicViewer mounted')
-
-				// Wait for the DOM to update and remove loading spinner
+				isCleaningUp.value = false
 				await nextTick()
-				
-				// Set loading to false first, so the container becomes visible
 				loading.value = false
-				
-				// Wait again for the container to be rendered in the DOM
 				await nextTick()
-				
-				// Add a small delay to ensure the container has proper dimensions
-				await new Promise(resolve => setTimeout(resolve, 100))
+				await new Promise(resolve => setTimeout(resolve, 50))
 
-				if (!osmdContainer.value) {
-					console.error('OSMD container not found')
+				if (!osmdContainer.value) return
+				if (osmdContainer.value.clientWidth === 0) {
+					showError(t('scores', 'Unable to display score: viewer container has no width'))
 					return
 				}
-				
-				// Verify container has valid dimensions
-				const containerWidth = osmdContainer.value.clientWidth
-				const containerHeight = osmdContainer.value.clientHeight
-				console.log(`Container dimensions: ${containerWidth}x${containerHeight}`)
-				
-				if (containerWidth === 0) {
-					console.error('Container width is 0, cannot render score')
-					showError(t('musicxmlviewer', 'Unable to display score: viewer container has no width'))
-					return
-				}
-				
-				// Initialize OSMD with proper settings
-				const osmdInstance = new OpenSheetMusicDisplay(osmdContainer.value, {
+
+				const instance = new OpenSheetMusicDisplay(osmdContainer.value, {
 					autoResize: true,
 					backend: 'svg',
 					drawTitle: true,
@@ -441,1153 +431,408 @@ export default {
 					drawLyricist: true,
 					drawCredits: true,
 					drawPartNames: true,
-					drawPartAbbreviations: false, // Only show instrument names on first system
+					drawPartAbbreviations: false,
 					drawFingerings: true,
 					drawMeasureNumbers: true,
 					measureNumberInterval: 5,
 					useXMLMeasureNumbers: true,
-					drawingParameters: 'compacttight', // Enable cursor support
+					drawingParameters: 'compacttight',
+					// OSMD's followCursor scrolls every ancestor (also Nextcloud's page): see followCursor()
+					followCursor: false,
 				})
+				osmd.value = markRaw(instance)
 
-				osmd.value = markRaw(osmdInstance)
-
-				// Handle MuseScore files (.mscz, .mscx) - convert to MusicXML first
 				let xmlContent
-
 				if (isMuseScoreFile(props.fileName)) {
-					console.log('[MusicViewer] MuseScore file detected, converting to MusicXML...')
-
-					// Decode base64 to binary
-					const binaryString = atob(props.fileContent)
-					const bytes = new Uint8Array(binaryString.length)
-					for (let i = 0; i < binaryString.length; i++) {
-						bytes[i] = binaryString.charCodeAt(i)
-					}
-
-					// Convert to MusicXML using webmscore
+					const binary = atob(props.fileContent)
+					const bytes = Uint8Array.from(binary, c => c.charCodeAt(0))
 					xmlContent = await convertToMusicXML(bytes, props.fileName)
-					console.log('[MusicViewer] Conversion complete, loading into OSMD...')
 				} else {
-					// Standard MusicXML - decode directly
-					console.log('[MusicViewer] Standard MusicXML file, loading directly...')
-					xmlContent = atob(props.fileContent)
+					xmlContent = decodeScoreContent(props.fileContent)
 				}
 
 				await osmd.value.load(xmlContent)
-
-				// Apply zoom level before rendering (especially important for mobile default 70%)
 				osmd.value.zoom = zoomLevel.value
+				osmd.value.render()
+				osmd.value.cursor?.show()
 
-				await osmd.value.render()
-
-				// For MuseScore files, force a re-render after a short delay to ensure correct dimensions
-				if (isMuseScoreFile(props.fileName)) {
-					await nextTick()
-					setTimeout(async () => {
-						try {
-							await osmd.value.render()
-							console.log('[MusicViewer] MuseScore file re-rendered with correct dimensions')
-						} catch (e) {
-							console.error('[MusicViewer] Error re-rendering MuseScore file:', e)
-						}
-					}, 100)
-				}
-
-				// Enable and show the cursor
-				if (osmd.value.cursor) {
-					osmd.value.cursor.show()
-					console.log('OSMD cursor enabled and shown')
-				}
-
-				// Calculate total measures
-				if (osmd.value.Sheet && osmd.value.Sheet.SourceMeasures) {
-					totalMeasures.value = osmd.value.Sheet.SourceMeasures.length
-					console.log(`Total measures: ${totalMeasures.value}`)
-				}
-
-				// Check if welcome screen should be shown
-				const welcomeShown = localStorage.getItem('musicxmlviewer_welcome_shown')
-				if (welcomeShown === 'true') {
+				totalMeasures.value = osmd.value.Sheet?.SourceMeasures?.length ?? 0
+				if (localStorage.getItem('musicxmlviewer_welcome_shown') === 'true') {
 					showWelcome.value = false
 				}
-
-				console.log('Score loaded successfully')
-
 				isLoaded.value = true
 
-				// Initialize playback engine and mixer channels immediately after loading
-				await initializePlayback()
+				// Timeline and samples are prepared right away, so that Play starts at once
+				preparePromise = initializePlayback()
 			} catch (error) {
-				console.error('Error loading score:', error)
-				showError(t('musicxmlviewer', 'Failed to load the music score'))
+				console.error('[Scores] Error loading score:', error)
+				showError(t('scores', 'Failed to load the music score'))
 				loading.value = false
 			}
 		}
 
-		// Initialize playback manager
+		/* --------------------------------------------------------------- playback -------- */
+
 		const initializePlayback = async () => {
-			if (!osmd.value || playbackManager.value || isCleaningUp.value) {
-				return
-			}
-
+			if (!osmd.value || player || isCleaningUp.value) return
+			isInitializing.value = true
 			try {
-				isInitializing.value = true
-				console.log('Initializing playback...')
-
-				// 1. Create AudioContext FIRST
-				if (!audioContext.value && !isCleaningUp.value) {
-					audioContext.value = new (window.AudioContext || window.webkitAudioContext)()
-					addDebugInfo(`AudioContext created, state: ${audioContext.value.state}`)
-
-					// DEBUG: Expose AudioContext to window for testing/debugging
-					if (typeof window !== 'undefined') {
-						window.audioContext = audioContext.value
-						console.log('AudioContext exposed to window.audioContext for debugging')
-					}
+				if (!audioContext.value) {
+					const AudioContextClass = window.AudioContext || window.webkitAudioContext
+					audioContext.value = markRaw(new AudioContextClass({ latencyHint: 'playback' }))
 				}
+				const cursor = osmd.value.cursor
+				cursor.reset()
+				// the timeline walks a copy of the cursor's own iterator: same steps as the cursor
+				timeline = buildTimeline(osmd.value.Sheet, cursor.Iterator.clone())
+				cursor.reset()
+				cursor.show()
 
-				// iOS/Safari: AudioContext starts in 'suspended' state and must be resumed from user interaction
-				if (audioContext.value.state === 'suspended') {
-					addDebugInfo('AudioContext suspended, will resume on Play')
-					// Note: We don't resume here because we're not in a user interaction yet
-					// The resume will happen in the play() function when user clicks Play button
-				}
+				scoreTempo.value = timeline.initialQpm
+				tempo.value = Math.round(timeline.initialQpm)
+				totalDuration.value = timeline.duration
 
-				addDebugInfo(`AudioContext ready, state: ${audioContext.value.state}`)
-
-				// 2. Create master gain node and connect it BEFORE creating player
-				const masterGain = audioContext.value.createGain()
-				masterGain.connect(audioContext.value.destination)
-				masterGain.gain.value = volume.value / 100
-				console.log('Master gain node created and connected')
-
-				// 3. Create SoundfontPlayer and wrap it with MixerInstrumentPlayer
-				const soundfontPlayer = new SoundfontPlayer()
-				soundfontPlayer.init(audioContext.value)
-
-				const mixer = new MixerInstrumentPlayer(soundfontPlayer)
-				mixer.init(audioContext.value)
-				mixerPlayer.value = markRaw(mixer)
-
-				// 4. Create PlaybackEngine with mixer player
-				const pbManager = new PlaybackEngine(audioContext.value, mixer)
-				
-				// 5. Load score (this will load instruments internally)
-				await pbManager.loadScore(osmd.value)
-				pbManager.setBpm(tempo.value)
-
-				// 6. Wait a bit for instruments to fully load
-				await new Promise(resolve => setTimeout(resolve, 1000))
-
-				// 7. Initialize mixer channels ONLY from actually loaded instruments
-				// Get instruments in the SCORE ORDER from OSMD PartList
-				const actualInstruments = []
-
-				// Try to get instruments in score order from OSMD's sheet structure
-				if (osmd.value.sheet && osmd.value.sheet.Instruments) {
-					console.log('Extracting instruments from OSMD sheet in score order')
-
-					// OSMD.sheet.Instruments is an array ordered as they appear in the score
-					for (const osmdInstrument of osmd.value.sheet.Instruments) {
-						// Get the MIDI program (midiId) from the first voice
-						if (osmdInstrument.Voices && osmdInstrument.Voices.length > 0) {
-							const voice = osmdInstrument.Voices[0]
-							// The midiInstrumentId is stored in the instrument
-							const midiId = osmdInstrument.MidiInstrumentId || voice.Parent?.MidiInstrumentId
-
-							if (midiId !== undefined && soundfontPlayer.players.has(midiId.toString())) {
-								// Find the corresponding instrument from mixer.instruments
-								const instrument = mixer.instruments.find(inst => inst.midiId === midiId)
-								if (instrument) {
-									actualInstruments.push(instrument)
-									console.log(`Found instrument in score order: ${instrument.name} (midiId=${midiId})`)
-								}
-							}
-						}
-					}
-				}
-
-				// Fallback: use soundfontPlayer.players Map order if OSMD structure not available
-				if (actualInstruments.length === 0 && soundfontPlayer.players instanceof Map) {
-					console.log('Fallback: Extracting instruments from soundfontPlayer.players Map')
-
-					soundfontPlayer.players.forEach((player, midiIdStr) => {
-						const midiId = parseInt(midiIdStr, 10)
-						const instrument = mixer.instruments.find(inst => inst.midiId === midiId)
-						if (instrument) {
-							actualInstruments.push(instrument)
-							console.log(`Found actual instrument: ${instrument.name} (midiId=${midiId})`)
-						}
-					})
-				}
-
-				console.log('Total actual instruments in score order:', actualInstruments.length)
-
-				// Set ONLY the actual instruments in the mixer
-				mixer.setScoreInstruments(actualInstruments)
-
-				// Initialize one channel per actual instrument
-				mixer.initializeChannels()
-
-				mixerChannels.value = mixer.getChannels()
-				console.log('Mixer channels loaded:', mixerChannels.value.length, mixerChannels.value)
-
-				playbackManager.value = markRaw(pbManager)
-				
-				// Store master gain reference for volume control
-				playbackManager.value.masterGain = masterGain
-				
-				// 6. CRITICAL: Now reroute all loaded instruments through master gain
-				// Wait a bit to ensure instruments are fully loaded
-				await new Promise(resolve => setTimeout(resolve, 500))
-
-				// Check if cleanup started during the wait
-				if (isCleaningUp.value) {
-					console.log('Cleanup started, aborting playback initialization')
-					return
-				}
-
-				console.log('Attempting to reroute instruments through master gain...')
-				let reroutedCount = 0
-
-				// The soundfontPlayer has a 'players' Map with the actual instrument objects
-				if (soundfontPlayer.players && soundfontPlayer.players instanceof Map && !isCleaningUp.value) {
-					console.log('Found players Map with', soundfontPlayer.players.size, 'instruments')
-					
-					soundfontPlayer.players.forEach((player, instrumentName) => {
-						if (isCleaningUp.value) return
-
-						console.log(`Inspecting player "${instrumentName}":`, player)
-
-						// The player object should have an 'out' GainNode that we need to reroute
-						if (player && player.out && !isCleaningUp.value) {
-							try {
-								// Disconnect from default destination
-								player.out.disconnect()
-								// Connect through master gain
-								player.out.connect(masterGain)
-								reroutedCount++
-								console.log(`✓ Rerouted player "${instrumentName}" through master gain`)
-							} catch (e) {
-								console.warn(`✗ Could not reroute player "${instrumentName}":`, e)
-							}
-						} else if (!isCleaningUp.value) {
-							console.warn(`Player "${instrumentName}" has no 'out' property:`, Object.keys(player || {}))
-						}
-					})
-				} else {
-					console.warn('soundfontPlayer.players is not a Map:', soundfontPlayer.players)
-				}
-				
-				console.log(`Rerouting complete: ${reroutedCount} instruments connected to master gain`)
-				
-				if (reroutedCount === 0) {
-					console.error('⚠️ WARNING: No instruments were rerouted! Volume control will not work.')
-					console.log('soundfontPlayer structure:', soundfontPlayer)
-					console.log('pbManager.player structure:', pbManager.player)
-				}
-
-				playbackManager.value.on('state-change', (state) => {
-					console.log('Playback state changed:', state)
-					if (state === 'PLAYING') {
-						isPlaying.value = true
-						startProgressTracking()
-					} else if (state === 'PAUSED') {
-						isPlaying.value = false
-						stopProgressTracking()
-					} else if (state === 'STOPPED') {
-						isPlaying.value = false
-						stopProgressTracking()
-
-						// If loop is enabled and playback reached the end, restart
-						if (loopEnabled.value && progressPercent.value >= 99) {
-							console.log('Loop enabled: restarting playback')
-							setTimeout(async () => {
-								currentTime.value = 0
-								progressPercent.value = 0
-								currentMeasure.value = 0
-								playbackStartTime.value = 0
-								playbackStartOffset.value = 0
-
-								// Reset cursor to beginning
-								if (osmd.value && osmd.value.cursor) {
-									osmd.value.cursor.reset()
-									osmd.value.cursor.show()
-								}
-
-								await play()
-							}, 200)
-						}
-					}
+				player = new ScorePlayer(audioContext.value, timeline, {
+					onStep: handleStep,
+					onEnd: handleEnd,
 				})
-				// Track cursor position to prevent duplicate advances on MuseScore files
-				let lastCursorUpdateTime = 0
-				let lastCursorTimestamp = null
-				let iterationCounter = 0
-				// AGGRESSIVE THROTTLING: MuseScore files generate 6-8x more iteration events than MusicXML
-				// Skip many more iterations for MuseScore to match actual note durations
-				const skipIterations = isMuseScoreFile(props.fileName) ? 12 : 1
-				const minTimeInterval = isMuseScoreFile(props.fileName) ? 500 : 150 // ms between cursor moves
+				player.setVolume(volume.value / 100)
 
-				playbackManager.value.on('iteration', (notes) => {
-					updateProgress()
+				mixerChannels.value = timeline.parts
+					.filter(part => part.notes.size > 0)
+					.map(part => ({ index: part.index, name: part.name, state: InstrumentState.PLAY }))
 
-					// Track current measure and advance cursor
-					if (osmd.value && osmd.value.cursor && isPlaying.value) {
-						try {
-							// Add small delay to sync cursor with actual audio playback
-							// PlaybackManager schedules notes slightly ahead, so we delay cursor movement
-							setTimeout(() => {
-								if (!isPlaying.value || !osmd.value?.cursor) return
-
-								// FIRST CHECK: Time-based throttling
-								const now = Date.now()
-								const timeSinceLastUpdate = now - lastCursorUpdateTime
-								if (timeSinceLastUpdate < minTimeInterval) {
-									// Too soon - skip this iteration entirely
-									return
-								}
-
-								// SECOND CHECK: Iteration-based throttling for MuseScore files
-								// MuseScore generates many more iteration events per musical note
-								iterationCounter++
-								if (iterationCounter % skipIterations !== 0) {
-									// Skip this iteration - waiting for every Nth event
-									return
-								}
-
-								// THIRD CHECK: Timestamp verification - has cursor position actually changed?
-								const iterator = osmd.value.cursor.iterator
-								const currentTimestamp = iterator?.currentTimeStamp
-
-								// If timestamp hasn't changed since last advance, skip
-								if (currentTimestamp !== null && currentTimestamp === lastCursorTimestamp) {
-									return
-								}
-
-								// All checks passed - safe to advance cursor
-								lastCursorTimestamp = currentTimestamp
-								lastCursorUpdateTime = now
-
-								// CRITICAL: Manually advance cursor position
-								osmd.value.cursor.next()
-
-								// Update current measure based on cursor position (iterator already declared above)
-								const currentVoiceEntry = iterator.currentVoiceEntries
-							if (currentVoiceEntry && currentVoiceEntry[0]) {
-								const measureNum = currentVoiceEntry[0].parentSourceStaffEntry?.verticalContainerParent?.parentMeasure?.measureNumber
-								if (measureNum !== undefined) {
-									// OSMD measure numbers are 1-based, convert to 0-based
-									const newMeasure = measureNum - 1
-									if (newMeasure !== currentMeasure.value) {
-										currentMeasure.value = newMeasure
-										console.log(`Measure: ${currentMeasure.value + 1}/${totalMeasures.value}`)
-									}
-								}
-							}
-
-							// Force cursor visual update after advancing
-							osmd.value.cursor.show()
-
-							// Check if cursor has reached the end of the score
-							if (iterator.endReached) {
-								console.log('Playback completed - cursor reached end of score')
-
-								// Properly stop playback (not pause)
-								if (playbackManager.value) {
-									playbackManager.value.stop()
-								}
-								isPlaying.value = false
-								stopProgressTracking()
-
-								// If loop is enabled, restart
-								if (loopEnabled.value) {
-									console.log('Loop enabled: restarting playback')
-									setTimeout(async () => {
-										// Reset all values
-										currentTime.value = 0
-										progressPercent.value = 0
-										currentMeasure.value = 0
-										playbackStartTime.value = 0
-										playbackStartOffset.value = 0
-										
-										// Reset cursor to beginning
-										if (osmd.value && osmd.value.cursor) {
-											osmd.value.cursor.reset()
-											osmd.value.cursor.show()
-										}
-										
-										// Start playback again
-										await play()
-									}, 200)
-								} else {
-									// Reset to beginning for next play
-									console.log('Resetting to beginning for next play')
-									
-									// Reset all values
-									currentTime.value = 0
-									progressPercent.value = 0
-									currentMeasure.value = 0
-									playbackStartTime.value = 0
-									playbackStartOffset.value = 0
-									
-									// Reset cursor to beginning
-									if (osmd.value && osmd.value.cursor) {
-										osmd.value.cursor.reset()
-										osmd.value.cursor.show()
-									}
-								}
-							}
-							}, 200) // 200ms delay to sync cursor with audio
-						} catch (error) {
-							// Cursor position update failed (non-critical)
-							console.debug('Cursor position update error:', error)
-						}
-					}
+				await player.prepare((done, total) => {
+					if (total) addDebugInfo(`Samples ${done}/${total}`)
 				})
-
-				console.log('Playback initialized successfully')
-				isInitializing.value = false
-
-				// Set initial volume
-				updateVolume()
-
-				// Estimate total duration
-				estimateDuration()
+				if (isCleaningUp.value) return
 			} catch (error) {
-				console.error('Error initializing playback:', error)
-				showError(t('musicxmlviewer', 'Failed to initialize audio playback'))
+				console.error('[Scores] Error initializing playback:', error)
+				showError(t('scores', 'Failed to initialize audio playback'))
+				player = null
+			} finally {
 				isInitializing.value = false
 			}
 		}
 
-		// Progress tracking
-		const startProgressTracking = () => {
-			if (progressInterval.value) {
-				clearInterval(progressInterval.value)
+		/** Move the visual cursor to the timeline position (whole notes, repeats unrolled) */
+		const moveCursorTo = (enrolled) => {
+			const cursor = osmd.value?.cursor
+			const iterator = cursor?.Iterator
+			if (!iterator) return
+			if (iterator.CurrentEnrolledTimestamp.RealValue > enrolled + 1e-9) {
+				cursor.reset()
 			}
-			progressInterval.value = setInterval(() => {
-				updateProgress()
-			}, 100)
+			const it = cursor.Iterator
+			let guard = 0
+			while (!it.EndReached && it.CurrentEnrolledTimestamp.RealValue < enrolled - 1e-9 && guard++ < 100000) {
+				it.moveToNext()
+			}
+			cursor.update()
+			cursor.show()
 		}
 
-		const stopProgressTracking = () => {
-			if (progressInterval.value) {
-				clearInterval(progressInterval.value)
-				progressInterval.value = null
+		/** Keep the cursor visible by scrolling only the score area, smoothly, one system ahead */
+		const followCursor = () => {
+			const element = osmd.value?.cursor?.cursorElement
+			const viewer = osmdContainer.value?.closest('.sheet-viewer')
+			if (!element || !viewer) return
+			const box = element.getBoundingClientRect()
+			const view = viewer.getBoundingClientRect()
+			if (box.height === 0) return
+			const margin = Math.min(120, view.height / 4)
+			if (box.top < view.top + 8 || box.bottom > view.bottom - margin) {
+				viewer.scrollTo({ top: viewer.scrollTop + (box.top - view.top) - margin / 2, behavior: 'smooth' })
 			}
+		}
+
+		const handleStep = (stepIndex) => {
+			const step = timeline?.steps[stepIndex]
+			if (!step) return
+			moveCursorTo(step.enrolled)
+			currentMeasure.value = step.measureIndex
+			followCursor()
+		}
+
+		const resetPosition = () => {
+			currentTime.value = 0
+			progressPercent.value = 0
+			currentMeasure.value = 0
+			osmd.value?.cursor?.reset()
+			osmd.value?.cursor?.show()
+		}
+
+		const handleEnd = () => {
+			isPlaying.value = false
+			stopProgressTracking()
+			resetPosition()
+			if (loopEnabled.value) play()
 		}
 
 		const updateProgress = () => {
-			// PRECISE progress tracking using AudioContext time
-			if (playbackManager.value && audioContext.value) {
-				const state = playbackManager.value.state
-				if (state === 'PLAYING') {
-					// Calculate elapsed time using AudioContext currentTime (most accurate)
-					const elapsedTime = audioContext.value.currentTime - playbackStartTime.value + playbackStartOffset.value
-					currentTime.value = elapsedTime
-					
-					if (totalDuration.value > 0) {
-						progressPercent.value = Math.min((currentTime.value / totalDuration.value) * 100, 100)
-					}
-				}
-			}
+			if (!player || !timeline) return
+			const scoreTime = player.currentScoreTime
+			currentTime.value = scoreTime / tempoFactor()
+			progressPercent.value = timeline.duration > 0 ? Math.min(100, (scoreTime / timeline.duration) * 100) : 0
 		}
 
-		const estimateDuration = () => {
-			// Rough estimate based on tempo and number of measures
-			if (osmd.value && osmd.value.Sheet) {
-				const measures = osmd.value.Sheet.SourceMeasures.length
-				const beatsPerMeasure = 4 // assumption
-				const secondsPerBeat = 60 / tempo.value
-				totalDuration.value = measures * beatsPerMeasure * secondsPerBeat
-			}
+		const startProgressTracking = () => {
+			stopProgressTracking()
+			progressTimer = setInterval(updateProgress, 100)
 		}
 
-		// Play
+		const stopProgressTracking = () => {
+			if (progressTimer) clearInterval(progressTimer)
+			progressTimer = null
+		}
+
+		/** iOS Safari: audio must be unlocked by a sound started from the user's gesture */
+		const unlockAudio = async () => {
+			const context = audioContext.value
+			if (!context || context.state === 'running') return
+			try {
+				const buffer = context.createBuffer(1, 1, 22050)
+				const source = context.createBufferSource()
+				source.buffer = buffer
+				source.connect(context.destination)
+				source.start(0)
+			} catch (error) {
+				// not fatal
+			}
+			await context.resume()
+		}
+
 		const play = async () => {
-			if (!osmd.value) return
-
-			if (!playbackManager.value) {
-				await initializePlayback()
+			if (!osmd.value || isPlaying.value) return
+			// resume the audio context inside the user's gesture, before anything is awaited
+			const unlocking = audioContext.value ? unlockAudio() : null
+			if (!player) {
+				await (preparePromise ?? initializePlayback())
+				if (!player) await initializePlayback()
+			} else if (isInitializing.value && preparePromise) {
+				await preparePromise
 			}
-
-			if (!playbackManager.value) {
-				showError(t('musicxmlviewer', 'Playback not available'))
+			if (!player) {
+				showError(t('scores', 'Playback not available'))
 				return
 			}
-
 			try {
-				// CRITICAL: Ensure playback manager is fully stopped before starting
-				// This prevents double playback issues
-				const state = playbackManager.value.state
-				if (state === 'PLAYING' || state === 'PAUSED') {
-					console.log('Stopping previous playback before starting new one')
-					playbackManager.value.stop()
-					// Small delay to ensure stop is processed
-					await new Promise(resolve => setTimeout(resolve, 50))
-				}
-
-				// CRITICAL: iOS Audio Unlock Pattern
-				// iOS Safari requires a specific sequence to unlock audio playback
-				if (audioContext.value) {
-					// STEP 1: Play silent sound FIRST (before resume)
-					// This is the key fix for iOS - the silent sound must come from direct user interaction
-					// Playing it before resume helps iOS recognize the user gesture
-					if (audioContext.value.state === 'suspended') {
-						addDebugInfo('iOS Audio Unlock: Playing silent sound first...')
-						try {
-							const buffer = audioContext.value.createBuffer(1, 1, 22050)
-							const source = audioContext.value.createBufferSource()
-							source.buffer = buffer
-							source.connect(audioContext.value.destination)
-							source.start(0)
-							addDebugInfo('✓ Silent unlock sound played')
-						} catch (error) {
-							addDebugInfo(`✗ Silent sound failed: ${error.message}`)
-						}
-					}
-
-					// STEP 2: Now resume AudioContext
-					// After the silent sound, iOS is more likely to allow the resume
-					if (audioContext.value.state === 'suspended') {
-						addDebugInfo('Resuming AudioContext after silent sound...')
-						try {
-							await audioContext.value.resume()
-							addDebugInfo(`✓ Resumed: ${audioContext.value.state}`)
-						} catch (error) {
-							addDebugInfo(`✗ Resume failed: ${error.message}`)
-							showError('Audio initialization failed. Please try again.')
-							return
-						}
-					}
-
-					// STEP 3: Extra check for iOS - sometimes needs a second resume
-					if (audioContext.value.state === 'suspended') {
-						addDebugInfo('Still suspended, trying second resume...')
-						await audioContext.value.resume()
-						addDebugInfo(`After second resume: ${audioContext.value.state}`)
-					}
-
-					addDebugInfo(`Ready to play, final state: ${audioContext.value.state}`)
-				}
-
-				// If starting from the beginning, ensure cursor is reset
-				if (currentTime.value === 0 && currentMeasure.value === 0) {
-					if (osmd.value && osmd.value.cursor) {
-						osmd.value.cursor.reset()
-						osmd.value.cursor.show()
-					}
-					// Also ensure playback manager starts from beginning
-					if (playbackManager.value.jumpToStep) {
-						playbackManager.value.jumpToStep(0)
-					}
-					currentTimestep.value = 0
-					console.log('Starting playback from the beginning')
-				} else {
-					// CRITICAL: If not starting from beginning, RE-APPLY the timestep
-					// This ensures playback starts from the correct position even after stop()
-					console.log(`Play called with measure=${currentMeasure.value}, timestep=${currentTimestep.value}, time=${currentTime.value}`)
-
-					// CRITICAL: jumpToStep moves the internal cursor, so we need to restore visual cursor position
-					if (playbackManager.value && playbackManager.value.jumpToStep) {
-						console.log(`Applying timestep ${currentTimestep.value} for playback`)
-						playbackManager.value.jumpToStep(currentTimestep.value)
-
-						// Restore cursor to correct visual position after jumpToStep
-						await moveCursorToMeasure(currentMeasure.value)
-					}
-
-					// CRITICAL: Ensure cursor is visible
-					if (osmd.value && osmd.value.cursor) {
-						osmd.value.cursor.show()
-					}
-				}
-
-				// Save the AudioContext time when playback starts for precise timing
-				playbackStartTime.value = audioContext.value.currentTime
-				// If resuming from pause, keep the current time as offset
-				playbackStartOffset.value = currentTime.value
-
-				console.log(`▶️ Starting playback from measure ${currentMeasure.value} at time ${currentTime.value.toFixed(2)}s`)
-				console.log(`🔊 AudioContext state before playbackManager.play(): ${audioContext.value.state}`)
-				console.log(`🔊 AudioContext currentTime: ${audioContext.value.currentTime}`)
-				console.log(`🔊 AudioContext sampleRate: ${audioContext.value.sampleRate}`)
-				console.log(`🔊 AudioContext destination channels: ${audioContext.value.destination.channelCount}`)
-
-				playbackManager.value.play()
+				await (unlocking ?? unlockAudio())
+				await player.play()
 				isPlaying.value = true
-
-				// Verify audio is actually playing after a short delay
-				setTimeout(() => {
-					console.log(`🔊 AudioContext state after play: ${audioContext.value.state}`)
-					if (audioContext.value.state === 'suspended') {
-						console.error('⚠️ AudioContext is still suspended after play() - audio will not work!')
-					} else {
-						console.log('✅ AudioContext is running - audio should work')
-					}
-				}, 100)
+				startProgressTracking()
 			} catch (error) {
-				console.error('Error starting playback:', error)
-				showError(t('musicxmlviewer', 'Failed to start playback'))
+				console.error('[Scores] Error starting playback:', error)
+				showError(t('scores', 'Failed to start playback'))
 			}
 		}
 
-		// Pause
 		const pause = () => {
-			if (!playbackManager.value) return
-			
-			try {
-				playbackManager.value.pause()
-				isPlaying.value = false
-			} catch (error) {
-				console.error('Error pausing playback:', error)
-			}
+			if (!player) return
+			player.pause()
+			isPlaying.value = false
+			stopProgressTracking()
+			updateProgress()
 		}
 
-		// Toggle playback (play/pause) - used for keyboard shortcut
 		const togglePlayback = async () => {
-			if (isPlaying.value) {
-				pause()
-			} else {
-				await play()
-			}
+			if (isPlaying.value) pause()
+			else await play()
 		}
 
-		// Stop playback
 		const stop = () => {
-			if (!playbackManager.value) return
-
-			try {
-				playbackManager.value.stop()
-				isPlaying.value = false
-				currentTime.value = 0
-				progressPercent.value = 0
-				playbackStartTime.value = 0
-				playbackStartOffset.value = 0
-
-				// Reset to beginning
-				currentMeasure.value = 0
-				currentTimestep.value = 0
-				
-				// Reset visual cursor to beginning
-				if (osmd.value && osmd.value.cursor) {
-					osmd.value.cursor.reset()
-					osmd.value.cursor.show()
-				}
-				
-				console.log('Playback stopped and reset to measure 0')
-			} catch (error) {
-				console.error('Error stopping playback:', error)
-			}
+			if (!player) return
+			player.stop()
+			isPlaying.value = false
+			stopProgressTracking()
+			resetPosition()
 		}
 
-		// Toggle loop
 		const toggleLoop = () => {
 			loopEnabled.value = !loopEnabled.value
-			console.log('Loop', loopEnabled.value ? 'enabled' : 'disabled')
 		}
 
-		// Toggle mixer visibility
 		const toggleMixer = () => {
 			showMixer.value = !showMixer.value
-			console.log('Mixer', showMixer.value ? 'shown' : 'hidden')
 		}
 
-		// Toggle mixer channel state
-		const toggleChannel = (arrayIndex) => {
-			if (!mixerPlayer.value) return
+		const applyMixer = () => {
+			if (!player) return
+			const soloActive = mixerChannels.value.some(c => c.state === InstrumentState.SOLO)
+			for (const channel of mixerChannels.value) {
+				const audible = soloActive ? channel.state === InstrumentState.SOLO : channel.state !== InstrumentState.MUTE
+				player.setPartGain(channel.index, audible ? 1 : 0)
+			}
+		}
 
+		const toggleChannel = (arrayIndex) => {
 			const channel = mixerChannels.value[arrayIndex]
 			if (!channel) return
-
-			console.log(`Toggle channel ${arrayIndex}: "${channel.name}" (index=${channel.index}, midiId=${channel.midiId}) from ${channel.state}`)
-			const newState = mixerPlayer.value.toggleChannelState(channel.index)
-			console.log(`  -> New state: ${newState}`)
-			mixerChannels.value = mixerPlayer.value.getChannels()
-			console.log('  -> Updated channels:', mixerChannels.value.map(c => `${c.name}:${c.state}`))
+			const next = { play: InstrumentState.SOLO, solo: InstrumentState.MUTE, mute: InstrumentState.PLAY }[channel.state] ?? InstrumentState.PLAY
+			mixerChannels.value = mixerChannels.value.map((c, i) => {
+				if (i === arrayIndex) return { ...c, state: next }
+				// only one soloist at a time
+				if (next === InstrumentState.SOLO && c.state === InstrumentState.SOLO) return { ...c, state: InstrumentState.PLAY }
+				return c
+			})
+			applyMixer()
 		}
 
-		// Get CSS class for channel button based on state
-		const getChannelClass = (state) => {
-			switch (state) {
-				case InstrumentState.PLAY:
-					return 'channel-play'
-				case InstrumentState.SOLO:
-					return 'channel-solo'
-				case InstrumentState.MUTE:
-					return 'channel-mute'
-				default:
-					return 'channel-play'
-			}
-		}
+		const getChannelClass = (state) => ({
+			play: 'channel-play',
+			solo: 'channel-solo',
+			mute: 'channel-mute',
+		}[state] ?? 'channel-play')
 
-		// Get label for channel button based on state
-		const getChannelLabel = (state) => {
-			switch (state) {
-				case InstrumentState.PLAY:
-					return 'P'
-				case InstrumentState.SOLO:
-					return 'S'
-				case InstrumentState.MUTE:
-					return 'M'
-				default:
-					return 'P'
-			}
-		}
+		const getChannelLabel = (state) => ({ play: 'P', solo: 'S', mute: 'M' }[state] ?? 'P')
 
-		// Close welcome screen
 		const closeWelcome = () => {
 			showWelcome.value = false
-			// Store preference in localStorage
 			localStorage.setItem('musicxmlviewer_welcome_shown', 'true')
-			// Emit event to parent
 			emit('welcome-closed')
 		}
 
-		// Move visual cursor to specific measure and return the timestep count
-		const moveCursorToMeasure = async (targetMeasure) => {
-			if (!osmd.value || !osmd.value.cursor) {
-				console.warn('Cannot move cursor: OSMD or cursor not initialized')
-				return 0
+		/** First timeline step of a measure, preferring the pass at or after the current position */
+		const stepOfMeasure = (measureIndex) => {
+			if (!timeline) return 0
+			const steps = timeline.steps
+			const from = player?.stepIndex ?? 0
+			for (let i = from; i < steps.length; i++) {
+				if (steps[i].measureIndex === measureIndex && (i === 0 || steps[i - 1].measureIndex !== measureIndex)) return i
 			}
-
-			try {
-				// Reset cursor to beginning
-				osmd.value.cursor.reset()
-
-				// If target is measure 0, we're already there after reset
-				if (targetMeasure === 0) {
-					osmd.value.cursor.show()
-					console.log(`✓ Cursor at measure 0 (no steps needed)`)
-					return 0
-				}
-
-				// OSMD cursor moves through timesteps (notes/chords), not measures
-				// We need to find the first note of the target measure and move there
-				const iterator = osmd.value.cursor.iterator
-
-				// Skip to target measure by checking the measure number of current note
-				let steps = 0
-				const maxSteps = 10000 // Safety limit to prevent infinite loops
-
-				while (!iterator.endReached && steps < maxSteps) {
-					// CRITICAL: Check BEFORE moving the cursor
-					const currentVoiceEntry = iterator.currentVoiceEntries
-					if (currentVoiceEntry && currentVoiceEntry[0]) {
-						const currentMeasureNumber = currentVoiceEntry[0].parentSourceStaffEntry?.verticalContainerParent?.parentMeasure?.measureNumber
-
-						if (currentMeasureNumber !== undefined) {
-							// OSMD measure numbers are 1-based, our targetMeasure is 0-based
-							const currentMeasure0Based = currentMeasureNumber - 1
-
-							if (currentMeasure0Based === targetMeasure) {
-								// We've reached the exact target measure, stop here
-								console.log(`✓ Cursor moved to measure ${targetMeasure} (after ${steps} steps, OSMD measure ${currentMeasureNumber})`)
-								break
-							}
-						}
-					}
-
-					// Move to next timestep
-					osmd.value.cursor.next()
-					steps++
-				}
-
-				// CRITICAL: Always show cursor after moving
-				osmd.value.cursor.show()
-
-				// Return the timestep count for playback synchronization
-				return steps
-
-			} catch (error) {
-				console.error('Error moving cursor:', error)
-				// Always try to show cursor even if there's an error
-				if (osmd.value && osmd.value.cursor) {
-					osmd.value.cursor.show()
-				}
-				return 0
-			}
+			const first = steps.findIndex(s => s.measureIndex === measureIndex)
+			return first >= 0 ? first : 0
 		}
 
-
-		// Navigate to specific measure
 		const navigateToMeasure = async (measureIndex) => {
-			if (!osmd.value) {
-				console.warn('Cannot navigate: OSMD not initialized')
-				return
-			}
-
-			try {
-				// CRITICAL: Always stop playback (whether playing or paused) to reset internal state
-				if (playbackManager.value) {
-					const wasPlaying = isPlaying.value
-					playbackManager.value.stop()
-					isPlaying.value = false
-					if (wasPlaying) {
-						console.log('Stopped playback for navigation')
-					} else {
-						console.log('Reset paused playback for navigation')
-					}
-				}
-
-				// Jump to measure WITHOUT auto-starting playback
-				const oldMeasure = currentMeasure.value
-				currentMeasure.value = Math.max(0, Math.min(measureIndex, totalMeasures.value - 1))
-				console.log(`NavigateToMeasure: ${oldMeasure} → ${currentMeasure.value} (requested: ${measureIndex})`)
-
-				// Move the visual cursor to the selected measure and get the timestep
-				const timestep = await moveCursorToMeasure(currentMeasure.value)
-
-				// Initialize playback manager if not already done
-				if (!playbackManager.value) {
-					await initializePlayback()
-				}
-
-				// CRITICAL: Save the timestep for playback synchronization
-				// We will apply this timestep only when play() is called
-				currentTimestep.value = timestep
-				console.log(`Saved timestep: ${timestep} for measure ${currentMeasure.value}`)
-
-				// CRITICAL: Calculate estimated time at current measure for progress bar
-				// This ensures progress bar reflects the selected measure position
-				const beatsPerMeasure = 4 // assumption
-				const secondsPerBeat = 60 / tempo.value
-				const estimatedTime = currentMeasure.value * beatsPerMeasure * secondsPerBeat
-
-				currentTime.value = estimatedTime
-				playbackStartOffset.value = estimatedTime
-				playbackStartTime.value = 0
-
-				// Update progress bar to reflect current position
-				if (totalDuration.value > 0) {
-					progressPercent.value = Math.min((currentTime.value / totalDuration.value) * 100, 100)
-				}
-
-				console.log(`✓ Navigation complete: measure ${currentMeasure.value}, timestep ${timestep}, estimated time ${estimatedTime.toFixed(2)}s`)
-			} catch (error) {
-				console.error('Error navigating to measure:', error)
-			}
+			if (!osmd.value) return
+			if (!player) await (preparePromise ?? initializePlayback())
+			if (!player || !timeline) return
+			const target = Math.max(0, Math.min(measureIndex, totalMeasures.value - 1))
+			const step = stepOfMeasure(target)
+			await player.seek(step)
+			handleStep(step)
+			updateProgress()
 		}
 
-		// Navigate to next measure
-		const nextMeasure = async () => {
-			console.log(`Next measure requested. Current: ${currentMeasure.value}, navigating to: ${currentMeasure.value + 1}`)
-			await navigateToMeasure(currentMeasure.value + 1)
-		}
+		const nextMeasure = () => navigateToMeasure(currentMeasure.value + 1)
+		const prevMeasure = () => navigateToMeasure(currentMeasure.value - 1)
 
-		// Navigate to previous measure
-		const prevMeasure = async () => {
-			console.log(`Previous measure requested. Current: ${currentMeasure.value}, navigating to: ${currentMeasure.value - 1}`)
-			await navigateToMeasure(currentMeasure.value - 1)
-		}
-
-		// Update tempo
 		const updateTempo = () => {
-			if (playbackManager.value) {
-				try {
-					playbackManager.value.setBpm(tempo.value)
-					estimateDuration()
-				} catch (error) {
-					console.error('Error updating tempo:', error)
-				}
-			}
+			const value = Math.round(Number(tempo.value))
+			if (!Number.isFinite(value)) return
+			tempo.value = Math.min(TEMPO_MAX, Math.max(TEMPO_MIN, value))
+			player?.setTempoFactor(tempoFactor())
+			if (timeline) totalDuration.value = timeline.duration / tempoFactor()
+			updateProgress()
 		}
 
-		// Update volume
 		const updateVolume = () => {
-			try {
-				// Calculate normalized volume (0-1)
-				const normalizedVolume = volume.value / 100
-				
-				if (!playbackManager.value || !playbackManager.value.masterGain) {
-					// If playback not initialized yet, volume will be set during initialization
-					console.log('Volume will be set when playback is initialized:', volume.value + '%')
-					return
-				}
-				
-				// CRITICAL: Use .gain.value not .gain
-				// Use smooth transition to avoid audio clicks
-				const gainNode = playbackManager.value.masterGain
-				const currentTime = audioContext.value.currentTime
-				
-				// Cancel any scheduled changes
-				gainNode.gain.cancelScheduledValues(currentTime)
-				
-				// Set current value and ramp to new value smoothly (50ms transition)
-				gainNode.gain.setValueAtTime(gainNode.gain.value, currentTime)
-				gainNode.gain.linearRampToValueAtTime(normalizedVolume, currentTime + 0.05)
-				
-				console.log(`Volume smoothly ramping to ${volume.value}% (${normalizedVolume})`)
-			} catch (error) {
-				console.error('Error updating volume:', error)
-			}
+			player?.setVolume(Math.max(0, Math.min(100, volume.value)) / 100)
 		}
 
-		// Zoom in
-		const zoomIn = () => {
+		const applyZoom = (value) => {
 			if (!osmd.value) return
-
-			try {
-				zoomLevel.value += 0.1
-				osmd.value.zoom = zoomLevel.value
-
-				// If playback is active, don't render to avoid disrupting cursor iteration
-				// The zoom will be applied on next render cycle
-				if (!isPlaying.value) {
-					osmd.value.render()
-					// Re-show cursor after zoom
-					if (osmd.value.cursor) {
-						osmd.value.cursor.show()
-					}
-				}
-			} catch (error) {
-				console.error('Error zooming in:', error)
+			zoomLevel.value = Math.round(Math.max(0.5, Math.min(3, value)) * 10) / 10
+			osmd.value.zoom = zoomLevel.value
+			// a render blocks the page: not while playing, the next render applies the zoom
+			if (!isPlaying.value) {
+				osmd.value.render()
+				osmd.value.cursor?.show()
 			}
 		}
 
-		// Zoom out
-		const zoomOut = () => {
-			if (!osmd.value) return
+		const zoomIn = () => applyZoom(zoomLevel.value + 0.1)
+		const zoomOut = () => applyZoom(zoomLevel.value - 0.1)
 
-			try {
-				zoomLevel.value = Math.max(0.5, zoomLevel.value - 0.1)
-				osmd.value.zoom = zoomLevel.value
-
-				// If playback is active, don't render to avoid disrupting cursor iteration
-				// The zoom will be applied on next render cycle
-				if (!isPlaying.value) {
-					osmd.value.render()
-					// Re-show cursor after zoom
-					if (osmd.value.cursor) {
-						osmd.value.cursor.show()
-					}
-				}
-			} catch (error) {
-				console.error('Error zooming out:', error)
-			}
-		}
-
-		// Toggle fullscreen
 		const toggleFullscreen = async () => {
 			try {
-				const musicViewerElement = document.querySelector('.music-viewer')
-				if (!musicViewerElement) {
-					console.error('Music viewer element not found')
-					return
-				}
-
+				const element = document.querySelector('.music-viewer')
+				if (!element) return
 				if (!isFullscreen.value) {
-					// Enter fullscreen
-					if (musicViewerElement.requestFullscreen) {
-						await musicViewerElement.requestFullscreen()
-					} else if (musicViewerElement.webkitRequestFullscreen) {
-						await musicViewerElement.webkitRequestFullscreen()
-					} else if (musicViewerElement.mozRequestFullScreen) {
-						await musicViewerElement.mozRequestFullScreen()
-					} else if (musicViewerElement.msRequestFullscreen) {
-						await musicViewerElement.msRequestFullscreen()
-					}
+					await (element.requestFullscreen?.() ?? element.webkitRequestFullscreen?.())
 					isFullscreen.value = true
 				} else {
-					// Exit fullscreen
-					if (document.exitFullscreen) {
-						await document.exitFullscreen()
-					} else if (document.webkitExitFullscreen) {
-						await document.webkitExitFullscreen()
-					} else if (document.mozCancelFullScreen) {
-						await document.mozCancelFullScreen()
-					} else if (document.msExitFullscreen) {
-						await document.msExitFullscreen()
-					}
+					await (document.exitFullscreen?.() ?? document.webkitExitFullscreen?.())
 					isFullscreen.value = false
 				}
 			} catch (error) {
-				console.error('Error toggling fullscreen:', error)
+				console.error('[Scores] Error toggling fullscreen:', error)
 			}
 		}
 
-		// Share score
-		// Keyboard shortcuts
 		const handleKeyboard = (e) => {
-			// Skip if typing in input fields
-			if (e.target.matches('input, textarea')) return
-			
-			// Space: Play/Pause
+			if (e.target?.matches?.('input, textarea, select, [contenteditable="true"]')) return
 			if (e.code === 'Space') {
 				e.preventDefault()
 				togglePlayback()
-			}
-			// Arrow Up/Down: Zoom
-			if (e.key === 'ArrowUp') {
+			} else if (e.key === 'ArrowUp') {
 				e.preventDefault()
 				zoomIn()
-			}
-			if (e.key === 'ArrowDown') {
+			} else if (e.key === 'ArrowDown') {
 				e.preventDefault()
 				zoomOut()
-			}
-			// Left/Right Arrows: Navigate measures
-			if (e.key === 'ArrowLeft') {
+			} else if (e.key === 'ArrowLeft') {
 				e.preventDefault()
 				prevMeasure()
-			}
-			if (e.key === 'ArrowRight') {
+			} else if (e.key === 'ArrowRight') {
 				e.preventDefault()
 				nextMeasure()
+			} else if (e.key === 'l' || e.key === 'L') {
+				toggleLoop()
+			} else if (e.key === 'm' || e.key === 'M') {
+				toggleMixer()
+			} else if (e.key === 'f' || e.key === 'F') {
+				// return to start (keeps playing if playing)
+				if (player) {
+					player.seek(0)
+					handleStep(0)
+					updateProgress()
+				}
 			}
 		}
 
-		// Cleanup
+		const handleFullscreenChange = () => {
+			isFullscreen.value = !!(document.fullscreenElement || document.webkitFullscreenElement)
+		}
+
+		const handleVisibilityChange = () => {
+			// iOS suspends the audio context in the background
+			if (document.visibilityState === 'visible' && audioContext.value?.state === 'suspended' && isPlaying.value) {
+				audioContext.value.resume().catch(() => {})
+			}
+		}
+
 		const cleanup = () => {
-			console.log('Cleaning up MusicViewer...')
 			isCleaningUp.value = true
 			stopProgressTracking()
-
-			// Stop playback first
-			if (playbackManager.value) {
-				try {
-					playbackManager.value.stop()
-					playbackManager.value = null
-				} catch (e) {
-					// Ignore errors during cleanup
-				}
-			}
-
-			// Close AudioContext after a small delay to allow pending operations
-			if (audioContext.value && audioContext.value.state !== 'closed') {
-				setTimeout(() => {
-					if (audioContext.value && audioContext.value.state !== 'closed') {
-						audioContext.value.close().catch(() => {
-							// Ignore close errors
-						})
-						audioContext.value = null
-					}
-				}, 100)
+			player?.dispose()
+			player = null
+			timeline = null
+			const context = audioContext.value
+			audioContext.value = null
+			if (context && context.state !== 'closed') context.close().catch(() => {})
+			try {
+				osmd.value?.dispose?.()
+			} catch (error) {
+				// already disposed
 			}
 		}
 
-
-	// Handle sidebar toggle for responsive layout
-	const handleSidebarToggle = () => {
-		if (!osmd.value) return
-
-		// Wait for CSS transition to complete (300ms) and a bit more for layout stabilization
-		setTimeout(() => {
-			try {
-				// Force container dimension recalculation
-				const container = osmdContainer.value
-				if (!container) return
-
-				// Get new container width after sidebar toggle
-				const newWidth = container.offsetWidth
-				console.log('Container resized to:', newWidth)
-
-				// Method 1: Update sheet page width and re-render
-				// This forces OSMD to recalculate layout based on new container width
-				if (osmd.value.sheet) {
-					osmd.value.sheet.pageWidth = newWidth / osmd.value.zoom / 10.0
-				}
-
-				// Method 2: Re-render with current zoom to force layout recalculation
-				osmd.value.zoom = zoomLevel.value
-				osmd.value.render()
-
-				// Re-show cursor after re-render
-				if (osmd.value.cursor) {
-					osmd.value.cursor.show()
-				}
-				console.log('OSMD re-rendered after sidebar toggle - new width:', newWidth)
-			} catch (error) {
-				console.error('Error re-rendering OSMD:', error)
-			}
-		}, 400)
-	}
-
-	// Store observer reference for cleanup
-	const sidebarObserver = ref(null)
-
-	// Fullscreen change handler
-	const handleFullscreenChange = () => {
-		isFullscreen.value = !!(document.fullscreenElement ||
-			document.webkitFullscreenElement ||
-			document.mozFullScreenElement ||
-			document.msFullscreenElement)
-	}
-
-		// Lifecycle hooks
 		onMounted(async () => {
 			await loadScore()
 			window.addEventListener('keydown', handleKeyboard)
-
-			// Add fullscreen change listeners
 			document.addEventListener('fullscreenchange', handleFullscreenChange)
 			document.addEventListener('webkitfullscreenchange', handleFullscreenChange)
-			document.addEventListener('mozfullscreenchange', handleFullscreenChange)
-			document.addEventListener('MSFullscreenChange', handleFullscreenChange)
-
-			// iOS Lifecycle Handler: Resume AudioContext when app returns from background
-			// iOS Safari suspends AudioContext when tab/app goes to background
-			document.addEventListener('visibilitychange', () => {
-				if (document.visibilityState === 'visible' && audioContext.value) {
-					if (audioContext.value.state === 'suspended') {
-						console.log('iOS: App returned to foreground, resuming AudioContext')
-						audioContext.value.resume().then(() => {
-							console.log('AudioContext resumed after visibility change:', audioContext.value.state)
-						}).catch(err => {
-							console.error('Failed to resume AudioContext after visibility change:', err)
-						})
-					}
-				}
-			})
-
-		// Watch for sidebar toggle to re-render sheet music
-		// Use nextTick to ensure DOM is ready
-		await nextTick()
-
-		// Find the app-navigation element
-		const appNav = document.querySelector('#app-navigation-vue')
-
-		if (appNav) {
-			// Use MutationObserver to detect when classes or styles change
-			const observer = new MutationObserver((mutations) => {
-				mutations.forEach((mutation) => {
-					if (mutation.attributeName === 'class' || mutation.attributeName === 'style') {
-						console.log('Sidebar state changed, triggering OSMD re-render')
-						handleSidebarToggle()
-					}
-				})
-			})
-
-			observer.observe(appNav, {
-				attributes: true,
-				attributeFilter: ['class', 'style']
-			})
-
-			sidebarObserver.value = observer
-		}
-
-		// Also listen to window resize as fallback
-		window.addEventListener('resize', handleSidebarToggle)
+			document.addEventListener('visibilitychange', handleVisibilityChange)
 		})
 
 		onBeforeUnmount(() => {
-			console.log('MusicViewer unmounting')
 			cleanup()
 			window.removeEventListener('keydown', handleKeyboard)
-
-		// Cleanup fullscreen listeners
-		document.removeEventListener('fullscreenchange', handleFullscreenChange)
-		document.removeEventListener('webkitfullscreenchange', handleFullscreenChange)
-		document.removeEventListener('mozfullscreenchange', handleFullscreenChange)
-		document.removeEventListener('MSFullscreenChange', handleFullscreenChange)
-
-		// Cleanup sidebar observer
-		if (sidebarObserver.value) {
-			sidebarObserver.value.disconnect()
-			sidebarObserver.value = null
-		}
-		window.removeEventListener('resize', handleSidebarToggle)
+			document.removeEventListener('fullscreenchange', handleFullscreenChange)
+			document.removeEventListener('webkitfullscreenchange', handleFullscreenChange)
+			document.removeEventListener('visibilitychange', handleVisibilityChange)
 		})
 
 		return {
@@ -1610,7 +855,8 @@ export default {
 			mixerChannels,
 			showMixer,
 			debugInfo,
-			// Translation strings
+			TEMPO_MIN,
+			TEMPO_MAX,
 			welcomeTitle,
 			quickTipsTitle,
 			keyboardShortcutsTitle,
@@ -1625,7 +871,6 @@ export default {
 			loopModeTitle,
 			loopModeDesc,
 			gotItText,
-			// Functions
 			play,
 			pause,
 			togglePlayback,
@@ -2314,5 +1559,11 @@ input[type="range"]:disabled {
 	cursor: not-allowed;
 }
 
+
+/* Nextcloud's navigation toggle (@nextcloud/vue 9.15+) sits over the top-left corner of the
+   app content: keep the playback buttons clear of it, at every width */
+.music-viewer .playback-controls {
+	padding-inline-start: calc(var(--default-clickable-area, 34px) + 16px);
+}
 </style>
 

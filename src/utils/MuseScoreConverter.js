@@ -99,12 +99,24 @@ export async function convertToMusicXML(fileData, filename) {
 
 		console.log(`[MuseScoreConverter] Conversion complete: ${musicxml.length} bytes of MusicXML`)
 
-		return musicxml
+		return stripMuseScoreTextMarkup(musicxml)
 
 	} catch (error) {
 		console.error('[MuseScoreConverter] Conversion failed:', error)
 		throw new Error(`Failed to convert MuseScore file: ${error.message}`)
 	}
+}
+
+/**
+ * MuseScore keeps its own rich-text formatting in texts such as volta labels, and the export
+ * leaves it in the MusicXML as escaped (sometimes doubly escaped) tags, e.g. `&lt;font size="11"/&gt;1.`: remove those tags
+ * so that only the text is drawn.
+ *
+ * @param {string} xml exported MusicXML
+ * @return {string}
+ */
+export function stripMuseScoreTextMarkup(xml) {
+	return xml.replace(/&(?:amp;)?lt;\/?(font|b|i|u|s|sub|sup|sym)(\s(?:[^&]|&(?:amp;)?(?:quot|apos|amp);)*?)?\/?&(?:amp;)?gt;/g, '')
 }
 
 /**
