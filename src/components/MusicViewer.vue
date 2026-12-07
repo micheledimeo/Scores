@@ -61,6 +61,19 @@
 						<Repeat :size="20" />
 					</template>
 				</NcButton>
+				<NcButton
+					:variant="showMixer ? 'secondary' : 'tertiary'"
+					:class="{ 'is-on': showMixer }"
+					:disabled="!isLoaded || isInitializing || mixerChannels.length === 0"
+					:aria-label="t('scores', 'Mixer')"
+					:aria-pressed="showMixer ? 'true' : 'false'"
+					aria-controls="scores-mixer"
+					:title="t('scores', 'Mixer') + ' (M)'"
+					@click="toggleMixer">
+					<template #icon>
+						<Tune :size="20" />
+					</template>
+				</NcButton>
 			</div>
 
 			<div class="position">
@@ -127,19 +140,6 @@
 			</div>
 
 			<div class="view" role="group" :aria-label="t('scores', 'View')">
-				<NcButton
-					:variant="showMixer ? 'secondary' : 'tertiary'"
-					:class="{ 'is-on': showMixer }"
-					:disabled="!isLoaded || isInitializing || mixerChannels.length === 0"
-					:aria-label="t('scores', 'Mixer')"
-					:aria-pressed="showMixer ? 'true' : 'false'"
-					aria-controls="scores-mixer"
-					:title="t('scores', 'Mixer') + ' (M)'"
-					@click="toggleMixer">
-					<template #icon>
-						<Tune :size="20" />
-					</template>
-				</NcButton>
 				<NcButton
 					variant="tertiary"
 					:disabled="!isLoaded"
@@ -1450,12 +1450,15 @@ export default {
 		max-width: none;
 	}
 
+	/* row 2 shares the middle column: fields on the left, view on the right */
 	.fields {
-		grid-area: fields;
+		grid-row: 2;
+		grid-column: 1 / 3;
 	}
 
 	.view {
-		grid-area: view;
+		grid-row: 2;
+		grid-column: 2 / 4;
 		justify-self: end;
 		gap: 0;
 	}
