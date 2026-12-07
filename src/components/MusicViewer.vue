@@ -91,6 +91,7 @@
 						class="field__input"
 						:title="t('scores', 'Tempo in beats per minute')"
 						:disabled="!isLoaded || isInitializing"
+						@input="updateTempoLive"
 						@change="updateTempo"
 						@keyup.enter="updateTempo">
 				</label>
@@ -107,6 +108,7 @@
 						step="1"
 						class="field__input"
 						:disabled="!isLoaded || isInitializing"
+						@input="updateVolume"
 						@change="updateVolume"
 						@keyup.enter="updateVolume">
 				</label>
@@ -820,19 +822,40 @@ export default {
 			updateProgress()
 		}
 
+		/** While typing: apply the tempo as soon as it is a valid value (no need for Enter) */
+		let tempoTimer = null
+		const updateTempoLive = () => {
+			clearTimeout(tempoTimer)
+			tempoTimer = setTimeout(() => {
+				const value = Number(tempo.value)
+				if (Number.isFinite(value) && value >= TEMPO_MIN && value <= TEMPO_MAX) updateTempo()
+			}, 350)
+		}
+
 		const updateVolume = () => {
 			player?.setVolume(Math.max(0, Math.min(100, volume.value)) / 100)
 		}
 
+		let zoomTimer = null
 		const applyZoom = (value) => {
 			if (!osmd.value) return
 			zoomLevel.value = Math.round(Math.max(0.5, Math.min(3, value)) * 10) / 10
 			osmd.value.zoom = zoomLevel.value
-			// a render blocks the page: not while playing, the next render applies the zoom
-			if (!isPlaying.value) {
-				osmd.value.render()
-				osmd.value.cursor?.show()
-			}
+			// several clicks in a row: one render
+			clearTimeout(zoomTimer)
+			zoomTimer = setTimeout(renderZoom, isPlaying.value ? 250 : 0)
+		}
+
+		const renderZoom = async () => {
+			if (!osmd.value) return
+			// a render blocks the page for a moment: pause the audio around it and go on from the
+			// same point, instead of a gap or a burst of late notes
+			const wasPlaying = isPlaying.value
+			if (wasPlaying) pause()
+			osmd.value.render()
+			osmd.value.cursor?.show()
+			if (player && timeline) handleStep(player.position ?? 0)
+			if (wasPlaying) await play()
 		}
 
 		const zoomIn = () => applyZoom(zoomLevel.value + 0.1)
@@ -982,6 +1005,7 @@ export default {
 			nextMeasure,
 			prevMeasure,
 			updateTempo,
+			updateTempoLive,
 			updateVolume,
 			zoomIn,
 			zoomOut,

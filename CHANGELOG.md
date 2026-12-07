@@ -5,6 +5,14 @@ All notable changes to the Scores app will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.11.5] - 2026-12-07
+
+### Fixed
+- BPM and volume apply while you type, also during playback (no need to press Enter)
+- Zoom works during playback: the score is redrawn and playback goes on from the same point
+- The welcome screen is centred in the whole app content
+- The "Scores Folders" entry stands out in the sidebar
+
 ## [0.11.4] - 2026-12-07
 
 ### Fixed

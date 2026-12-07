@@ -94,6 +94,7 @@
 					</NcAppNavigationItem>
 					<NcAppNavigationItem
 						v-if="isAdmin"
+						class="footer-folders"
 						:name="t('scores', 'Scores Folders')"
 						@click="(event) => { event?.preventDefault?.(); openSettingsModal() }">
 						<template #icon>
@@ -1048,6 +1049,10 @@ export default {
 /* Main content */
 .empty-content,
 .loading-content {
+	/* the whole width of the app content, so that the welcome is centred in it */
+	flex: 1 1 auto;
+	box-sizing: border-box;
+	width: 100%;
 	display: flex;
 	flex-direction: column;
 	align-items: center;
@@ -1156,6 +1161,16 @@ export default {
 .welcome-title-with-icon button {
 	grid-column: 3;
 	justify-self: start;
+}
+
+/* The scores folders setting stands out from the list of scores */
+.footer-folders :deep(.app-navigation-entry) {
+	background-color: var(--color-primary-element-light);
+	font-weight: bold;
+}
+
+.footer-folders :deep(.app-navigation-entry:hover) {
+	background-color: var(--color-primary-element-light-hover);
 }
 
 /* Small screens: the library is behind Nextcloud's navigation toggle; keyboard tips are
