@@ -12,8 +12,8 @@
 				:title="t('scores', 'Library')"
 				@click="toggleLibrary">
 				<template #icon>
-					<MenuOpen v-if="navOpen" :size="20" />
-					<Menu v-else :size="20" />
+					<!-- one icon: the state is the highlight (on = open, off = closed) -->
+					<MenuOpen :size="20" />
 				</template>
 			</NcButton>
 			<div class="transport" role="group" :aria-label="t('scores', 'Playback')">
@@ -314,7 +314,6 @@ import Tune from 'vue-material-design-icons/Tune.vue'
 import Fullscreen from 'vue-material-design-icons/Fullscreen.vue'
 import FullscreenExit from 'vue-material-design-icons/FullscreenExit.vue'
 import Headphones from 'vue-material-design-icons/Headphones.vue'
-import Menu from 'vue-material-design-icons/Menu.vue'
 import MenuOpen from 'vue-material-design-icons/MenuOpen.vue'
 import { emit as emitEvent, subscribe, unsubscribe } from '@nextcloud/event-bus'
 import VolumeOff from 'vue-material-design-icons/VolumeOff.vue'
@@ -363,7 +362,6 @@ export default {
 		Fullscreen,
 		FullscreenExit,
 		Headphones,
-		Menu,
 		MenuOpen,
 		VolumeOff,
 		VolumeHigh,
