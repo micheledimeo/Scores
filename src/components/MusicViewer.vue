@@ -621,25 +621,24 @@ export default {
 			cursor.show()
 		}
 
-		/** Keep the cursor visible by scrolling only the score area, smoothly, one system ahead */
+		/**
+		 * Follow the music: when the cursor moves to another system (the group of staves played
+		 * together), that system's first staff goes to the top of the score area. Only the score
+		 * area scrolls, never Nextcloud's page.
+		 */
+		let lastSystemTop = null
 		const followCursor = () => {
 			const element = osmd.value?.cursor?.cursorElement
 			const viewer = osmdContainer.value?.closest('.sheet-viewer')
 			if (!element || !viewer) return
 			const box = element.getBoundingClientRect()
-			const view = viewer.getBoundingClientRect()
 			if (box.height === 0) return
-			// the part of the score really on screen (Safari's bars on iPhone, Nextcloud's header)
-			const screenBottom = window.visualViewport
-				? window.visualViewport.offsetTop + window.visualViewport.height
-				: window.innerHeight
-			const bottom = Math.min(view.bottom, screenBottom)
-			const visible = bottom - view.top
-			// when the cursor gets into the last quarter, its line moves up near the top
-			const margin = Math.min(160, visible / 4)
-			if (box.top < view.top + 8 || box.bottom > bottom - margin) {
-				viewer.scrollTo({ top: viewer.scrollTop + (box.top - view.top) - 24, behavior: 'smooth' })
-			}
+			// position of the system in the scrolled content (independent of a scroll in progress)
+			const systemTop = box.top - viewer.getBoundingClientRect().top + viewer.scrollTop
+			if (lastSystemTop !== null && Math.abs(systemTop - lastSystemTop) < 2) return
+			lastSystemTop = systemTop
+			const target = Math.max(0, systemTop - 8)
+			if (Math.abs(viewer.scrollTop - target) > 2) viewer.scrollTo({ top: target, behavior: 'smooth' })
 		}
 
 		const handleStep = (stepIndex) => {
@@ -656,6 +655,9 @@ export default {
 			currentMeasure.value = 0
 			osmd.value?.cursor?.reset()
 			osmd.value?.cursor?.show()
+			// back at the beginning: show the top of the score again (title included)
+			lastSystemTop = null
+			osmdContainer.value?.closest('.sheet-viewer')?.scrollTo({ top: 0, behavior: 'smooth' })
 		}
 
 		const handleEnd = () => {
@@ -883,6 +885,7 @@ export default {
 			if (wasPlaying) pause()
 			osmd.value.render()
 			osmd.value.cursor?.show()
+			lastSystemTop = null
 			if (player && timeline) handleStep(player.position ?? 0)
 			if (wasPlaying) await play()
 		}
@@ -1101,6 +1104,11 @@ export default {
 	align-items: center;
 	gap: 4px;
 	flex: 0 0 auto;
+}
+
+/* mixer, zoom and full screen at the right end of the bar */
+.view {
+	margin-inline-start: auto;
 }
 
 /* Position: title of the score, progress bar, time and measure */

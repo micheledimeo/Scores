@@ -5,6 +5,12 @@ All notable changes to the Scores app will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.20.1] - 2026-12-07
+
+### Changed
+- While a score plays, each time the cursor reaches the next system (the group of staves played together) its first staff moves to the top of the score area; at the end or on Stop the score goes back to the top
+- Mixer, zoom and full screen are aligned to the right end of the playback bar
+
 ## [0.20.0] - 2026-12-07
 
 A new playback screen and a more accurate engine. This version collects the 0.11.x series:
