@@ -131,17 +131,14 @@
 									<li><span class="tip-key"><kbd>F</kbd></span><span class="tip-desc">{{ t('scores', 'Return to start') }}</span></li>
 									<li><span class="tip-key"><kbd>←</kbd> <kbd>→</kbd></span><span class="tip-desc">{{ t('scores', 'Navigate between measures') }}</span></li>
 									<li><span class="tip-key"><kbd>↑</kbd> <kbd>↓</kbd></span><span class="tip-desc">{{ t('scores', 'Zoom in / out') }}</span></li>
-									<li><span class="tip-desc">{{ t('scores', 'Adjust BPM and volume in the playback bar') }}</span></li>
-									<li><span class="tip-desc">{{ t('scores', 'MuseScore files (.mscz, .mscx) are view-only without playback') }}</span></li>
-									<li><span class="tip-desc">{{ t('scores', 'Use the Files app to upload new scores and manage sharing') }}</span></li>
+									<li><span class="tip-desc">{{ t('scores', 'Adjust BPM and Vol in the playback bar.') }}<br>{{ t('scores', 'MuseScore files (.mscz, .mscx) are view-only.') }}<br>{{ t('scores', 'Use the Files app to upload new scores and manage sharing.') }}</span></li>
 								</ul>
 							</div>
 							<div class="license-info">
 								<h4>{{ t('scores', 'Credits & License') }}</h4>
 								<p class="license-credits">
-									Scores is licensed under <a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener noreferrer" class="osmd-link">AGPL-3.0-or-later</a><br>
-									Scores uses: <a href="https://github.com/opensheetmusicdisplay/opensheetmusicdisplay" target="_blank" rel="noopener noreferrer" class="osmd-link">OpenSheetMusicDisplay (OSMD)</a><br>
-									Copyright © 2019 PhonicScore - BSD-3-Clause License, <a href="https://github.com/musescore/webmscore" target="_blank" rel="noopener noreferrer" class="osmd-link">webmscore</a> for MuseScore file conversion Copyright © Musescore - GPL-3.0 License
+									Scores is licensed under <a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener noreferrer" class="osmd-link">AGPL-3.0-or-later</a>.<br>
+									Scores uses: <a href="https://github.com/opensheetmusicdisplay/opensheetmusicdisplay" target="_blank" rel="noopener noreferrer" class="osmd-link">OpenSheetMusicDisplay (OSMD)</a> Copyright © 2019 PhonicScore - BSD-3-Clause License, <a href="https://github.com/musescore/webmscore" target="_blank" rel="noopener noreferrer" class="osmd-link">webmscore</a> for MuseScore file conversion Copyright © Musescore - GPL-3.0 License.
 								</p>
 							</div>
 						</div>
@@ -303,58 +300,41 @@
 					<div class="readme-modal-content">
 						<div class="readme-section">
 							<h3>{{ t('scores', 'Welcome to Scores') }}</h3>
-							<p>Display, play, and manage MusicXML and MuseScore files directly in Nextcloud using OpenSheetMusicDisplay.</p>
+							<p>{{ t('scores', 'Display, play, and manage MusicXML and MuseScore files directly in Nextcloud using OpenSheetMusicDisplay.') }}</p>
 						</div>
 
 						<div class="readme-section">
-							<h3>{{ t('scores', 'Quick Tips') }}</h3>
+							<h3>{{ t('scores', 'How to Use Scores') }}</h3>
+							<p>{{ t('scores', 'Scores provides a complete music notation viewer and player integrated directly into your Nextcloud environment. Here\'s everything you need to know to get started and make the most of the app.') }}</p>
+
+							<h4>{{ t('scores', 'Getting Started') }}</h4>
+							<p>{{ t('scores', 'When you open Scores, you\'ll see your music library in the left sidebar. All your music files are automatically organized by folders. Click on any score to open it and view the sheet music. The app will display the notation with professional quality rendering, just like you would see in printed sheet music.') }}</p>
+
+							<h4>{{ t('scores', 'Playing Your Scores') }}</h4>
+							<p>{{ t('scores', 'Once you have a score open, you can play it back using the playback controls at the bottom of the screen. Press the play button or hit the Space bar on your keyboard to start playback. The app will highlight the current measure being played, making it easy to follow along. You can pause at any time by pressing Space again, or return to the beginning by pressing the F key.') }}</p>
+
+							<h4>{{ t('scores', 'Adjusting Playback') }}</h4>
+							<p>{{ t('scores', 'The playback bar at the bottom gives you full control over how your music sounds. You can adjust the tempo (speed) anywhere from 40 to 240 BPM to practice at your own pace. The volume slider lets you control the overall loudness. For more advanced control, click the mixer icon to adjust the volume of individual instruments in your score independently.') }}</p>
+
+							<h4>{{ t('scores', 'Navigation and Viewing') }}</h4>
+							<p>{{ t('scores', 'Use the arrow keys on your keyboard to move through your score: left and right arrows jump between measures, while up and down arrows zoom in and out. You can also click directly on any measure to jump to that point in the score. The zoom controls help you see details clearly or get an overview of the entire page.') }}</p>
+
+							<h4>{{ t('scores', 'Organizing Your Music') }}</h4>
+							<p>{{ t('scores', 'The sidebar search box lets you quickly find any score by name. Just start typing and the list will filter in real-time. To add new scores to your library, use the Nextcloud Files app to upload MusicXML or MuseScore files. The app automatically detects and adds them to your library. You can organize your scores into folders and they will appear in the sidebar organized by those folders.') }}</p>
+
+							<h4>{{ t('scores', 'File Format Notes') }}</h4>
+							<p>{{ t('scores', 'MuseScore files (.mscz and .mscx) can be viewed in Scores, but playback is not available for these files. For full playback support, we recommend converting your MuseScore files to MusicXML format using MuseScore\'s export function. MusicXML files provide the best experience with full playback capabilities.') }}</p>
+						</div>
+
+						<div class="readme-section">
+							<h3>{{ t('scores', 'Supported Formats') }}</h3>
 							<ul>
-								<li><kbd>Space</kbd>{{ t('scores', 'Play / Pause playback') }}</li>
-								<li><kbd>F</kbd>{{ t('scores', 'Return to start') }}</li>
-								<li><kbd>←</kbd><kbd>→</kbd>{{ t('scores', 'Navigate between measures') }}</li>
-								<li><kbd>↑</kbd><kbd>↓</kbd>{{ t('scores', 'Zoom in / out') }}</li>
-								<li>{{ t('scores', 'Adjust tempo and volume in the playback bar') }}</li>
-								<li>{{ t('scores', 'MuseScore files (.mscz, .mscx) are view-only') }}</li>
-								<li>{{ t('scores', 'Use the Files app to upload new scores and manage sharing') }}</li>
+								<li><strong>MusicXML</strong> (.xml, .musicxml, .mxml) - {{ t('scores', 'Full playback support') }}</li>
+								<li><strong>MusicXML Compressed</strong> (.mxl) - {{ t('scores', 'Full playback support') }}</li>
+								<li><strong>MuseScore</strong> (.mscz, .mscx) - {{ t('scores', 'View-only with automatic conversion (no playback)') }}</li>
+								<li><strong>MEI</strong> (Music Encoding Initiative) - {{ t('scores', 'Full playback support') }}</li>
+								<li><strong>Guitar Pro</strong> (.gp, .gp3, .gp4, .gp5, .gpx) - {{ t('scores', 'Full playback support') }}</li>
 							</ul>
-						</div>
-
-						<div class="readme-section">
-							<h4>Supported Formats</h4>
-							<ul>
-								<li><strong>MuseScore</strong> (.mscz, .mscx) - View-only with automatic conversion (no playback)</li>
-								<li><strong>MusicXML</strong> (.xml, .musicxml, .mxml) - Full playback support</li>
-								<li><strong>MusicXML Compressed</strong> (.mxl) - Full playback support</li>
-								<li><strong>MEI</strong> (Music Encoding Initiative) - Full playback support</li>
-								<li><strong>Guitar Pro</strong> (.gp, .gp3, .gp4, .gp5, .gpx) - Full playback support</li>
-							</ul>
-						</div>
-
-						<div class="readme-section">
-							<h4>Features</h4>
-							<ul>
-								<li>🎼 Sheet Music Display with high-quality rendering</li>
-								<li>▶️ Advanced Playback Controls (play, pause, stop, loop)</li>
-								<li>🎚️ Instrument Mixer with individual volume control</li>
-								<li>🎵 Tempo & Volume Control (40-240 BPM)</li>
-								<li>📊 Progress Tracking with visual timeline</li>
-								<li>⌨️ Keyboard Shortcuts for quick navigation</li>
-								<li>🔍 Smart Search across all scores</li>
-								<li>📁 Folder Navigation with expandable tree</li>
-								<li>🌍 Multi-language Support (IT, ES, FR, DE, NL)</li>
-								<li>📱 Responsive Design for mobile and tablet</li>
-							</ul>
-						</div>
-
-						<div class="readme-section">
-							<h4>{{ t('scores', 'Credits & License') }}</h4>
-							<p class="license-credits">
-								This app is licensed under AGPL-3.0-or-later<br><br>
-								This app uses: OpenSheetMusicDisplay (OSMD)<br>
-								Copyright © 2019 PhonicScore - BSD-3-Clause License<br><br>
-								webmscore for MuseScore file conversion<br>
-								Copyright © Musescore - GPL-3.0 License
-							</p>
 						</div>
 					</div>
 				</NcModal>

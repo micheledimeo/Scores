@@ -1,327 +1,277 @@
 <?php
+/**
+ * SPDX-FileCopyrightText: 2025 Michele <michele@ottoniascoppio.org>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
 declare(strict_types=1);
 
 namespace OCA\Scores\Controller;
 
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
+use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\DataResponse;
-use OCP\AppFramework\Http\DataDisplayResponse;
+use OCP\Constants;
+use OCP\Files\File;
+use OCP\Files\Folder;
 use OCP\Files\IRootFolder;
 use OCP\Files\NotFoundException;
+use OCP\IAppConfig;
 use OCP\IRequest;
-use OCP\IConfig;
-use OCP\Share\IManager as ShareManager;
 use OCP\IURLGenerator;
+use OCP\Share\IManager as ShareManager;
+use OCP\Share\IShare;
+use Psr\Log\LoggerInterface;
 
 class ApiController extends Controller {
-    private IRootFolder $rootFolder;
-    private ?string $userId;
-    private IConfig $config;
-    private ShareManager $shareManager;
-    private IURLGenerator $urlGenerator;
+	/**
+	 * Supported extensions (MuseScore files are converted client-side via webmscore)
+	 */
+	private const SUPPORTED_EXTENSIONS = ['mxml', 'xml', 'musicxml', 'mxl', 'mei', 'gp', 'gpx', 'gp3', 'gp4', 'gp5', 'mscz', 'mscx'];
 
-    public function __construct(
-        string $appName,
-        IRequest $request,
-        IRootFolder $rootFolder,
-        IConfig $config,
-        ShareManager $shareManager,
-        IURLGenerator $urlGenerator,
-        ?string $userId
-    ) {
-        parent::__construct($appName, $request);
-        $this->rootFolder = $rootFolder;
-        $this->config = $config;
-        $this->shareManager = $shareManager;
-        $this->urlGenerator = $urlGenerator;
-        $this->userId = $userId;
-    }
+	public function __construct(
+		string $appName,
+		IRequest $request,
+		private IRootFolder $rootFolder,
+		private IAppConfig $appConfig,
+		private ShareManager $shareManager,
+		private IURLGenerator $urlGenerator,
+		private LoggerInterface $logger,
+		private ?string $userId,
+	) {
+		parent::__construct($appName, $request);
+	}
 
-    /**
-     * @NoAdminRequired
-     */
-    public function getFile(int $fileId): DataResponse {
-        // Check authentication
-        if ($this->userId === null) {
-            return new DataResponse(['error' => 'User not logged in'], Http::STATUS_UNAUTHORIZED);
-        }
+	#[NoAdminRequired]
+	public function getFile(int $fileId): DataResponse {
+		if ($this->userId === null) {
+			return new DataResponse(['error' => 'User not logged in'], Http::STATUS_UNAUTHORIZED);
+		}
 
-        // Validate fileId
-        if ($fileId <= 0) {
-            return new DataResponse(['error' => 'Invalid file ID'], Http::STATUS_BAD_REQUEST);
-        }
+		if ($fileId <= 0) {
+			return new DataResponse(['error' => 'Invalid file ID'], Http::STATUS_BAD_REQUEST);
+		}
 
-        try {
+		try {
+			$userFolder = $this->rootFolder->getUserFolder($this->userId);
+			$file = $userFolder->getFirstNodeById($fileId);
 
-            $userFolder = $this->rootFolder->getUserFolder($this->userId);
-            $files = $userFolder->getById($fileId);
-            
-            if (count($files) === 0) {
-                return new DataResponse(['error' => 'File not found'], Http::STATUS_NOT_FOUND);
-            }
-            
-            $file = $files[0];
-            
-            if (!($file instanceof \OCP\Files\File)) {
-                return new DataResponse(['error' => 'Not a file'], Http::STATUS_BAD_REQUEST);
-            }
+			if ($file === null) {
+				return new DataResponse(['error' => 'File not found'], Http::STATUS_NOT_FOUND);
+			}
 
-            $content = $file->getContent();
-            $mimeType = $file->getMimeType();
-            
-            return new DataResponse([
-                'content' => base64_encode($content),
-                'mimeType' => $mimeType,
-                'name' => $file->getName(),
-                'size' => $file->getSize()
-            ]);
+			if (!($file instanceof File)) {
+				return new DataResponse(['error' => 'Not a file'], Http::STATUS_BAD_REQUEST);
+			}
 
-        } catch (NotFoundException $e) {
-            return new DataResponse(['error' => 'File not found'], Http::STATUS_NOT_FOUND);
-        } catch (\Exception $e) {
-            \OC::$server->getLogger()->error('Error in getFile: ' . $e->getMessage(), ['app' => 'mxml-scores']);
-            return new DataResponse(['error' => 'Failed to retrieve file'], Http::STATUS_INTERNAL_SERVER_ERROR);
-        }
-    }
+			return new DataResponse([
+				'content' => base64_encode($file->getContent()),
+				'mimeType' => $file->getMimeType(),
+				'name' => $file->getName(),
+				'size' => $file->getSize(),
+			]);
+		} catch (NotFoundException $e) {
+			return new DataResponse(['error' => 'File not found'], Http::STATUS_NOT_FOUND);
+		} catch (\Exception $e) {
+			$this->logger->error('Error in getFile: ' . $e->getMessage(), ['app' => $this->appName, 'exception' => $e]);
+			return new DataResponse(['error' => 'Failed to retrieve file'], Http::STATUS_INTERNAL_SERVER_ERROR);
+		}
+	}
 
-    /**
-     * @NoAdminRequired
-     */
-    public function listFiles(): DataResponse {
-        // Check authentication
-        if ($this->userId === null) {
-            return new DataResponse(['error' => 'User not logged in'], Http::STATUS_UNAUTHORIZED);
-        }
+	#[NoAdminRequired]
+	public function listFiles(): DataResponse {
+		if ($this->userId === null) {
+			return new DataResponse(['error' => 'User not logged in'], Http::STATUS_UNAUTHORIZED);
+		}
 
-        try {
+		try {
+			$userFolder = $this->rootFolder->getUserFolder($this->userId);
 
-            $userFolder = $this->rootFolder->getUserFolder($this->userId);
+			// Configured scores folder paths (JSON array; legacy: comma-separated string)
+			$scoresFolderConfig = $this->appConfig->getValueString($this->appName, 'scores_folders', '');
 
-            // Get configured scores folder paths (JSON array format)
-            $scoresFolderConfig = $this->config->getAppValue($this->appName, 'scores_folders', '');
+			$allFolders = [];
+			$allFiles = [];
 
-            // Estensioni supportate per file MusicXML e formati musicali
-            // IMPORTANTE: .mxml è l'estensione principale per MusicXML non compresso
-            // MuseScore files (.mscz, .mscx) are converted client-side to MusicXML using webmscore
-            $supportedExtensions = ['mxml', 'xml', 'musicxml', 'mxl', 'mei', 'gp', 'gpx', 'gp3', 'gp4', 'gp5', 'mscz', 'mscx'];
+			$configuredPaths = [];
+			if (!empty($scoresFolderConfig)) {
+				$decoded = json_decode($scoresFolderConfig, true);
+				if (is_array($decoded)) {
+					$configuredPaths = $decoded;
+				} else {
+					$configuredPaths = array_map('trim', explode(',', $scoresFolderConfig));
+				}
+			}
 
-            $allFolders = [];
-            $allFiles = [];
+			if (!empty($configuredPaths)) {
+				foreach ($configuredPaths as $scoresFolder) {
+					if (empty($scoresFolder)) {
+						continue;
+					}
 
-            // Try to parse JSON array of paths (new format)
-            $configuredPaths = [];
-            if (!empty($scoresFolderConfig)) {
-                $decoded = json_decode($scoresFolderConfig, true);
-                if (is_array($decoded)) {
-                    $configuredPaths = $decoded;
-                } else {
-                    // Fallback: old comma-separated format for backward compatibility
-                    $configuredPaths = array_map('trim', explode(',', $scoresFolderConfig));
-                }
-            }
+					try {
+						$targetFolder = $userFolder->get($scoresFolder);
+						if (!($targetFolder instanceof Folder)) {
+							$this->logger->warning('Configured path is not a folder: ' . $scoresFolder, ['app' => $this->appName]);
+							continue;
+						}
 
-            // If specific folders are configured, scan each one recursively
-            if (!empty($configuredPaths)) {
+						$structure = $this->buildFolderStructure($targetFolder, self::SUPPORTED_EXTENSIONS);
+						$allFolders = array_merge($allFolders, $structure['folders']);
+						$allFiles = array_merge($allFiles, $structure['files']);
+					} catch (NotFoundException $e) {
+						$this->logger->warning('Configured scores folder not found: ' . $scoresFolder, ['app' => $this->appName]);
+						continue;
+					}
+				}
+			} else {
+				// No specific folder configured: scan the user's root folder
+				$structure = $this->buildFolderStructure($userFolder, self::SUPPORTED_EXTENSIONS);
+				$allFolders = $structure['folders'];
+				$allFiles = $structure['files'];
+			}
 
-                foreach ($configuredPaths as $scoresFolder) {
-                    if (empty($scoresFolder)) {
-                        continue;
-                    }
+			return new DataResponse([
+				'folders' => $allFolders,
+				'files' => $allFiles,
+			]);
+		} catch (\Exception $e) {
+			$this->logger->error('Error in listFiles: ' . $e->getMessage(), ['app' => $this->appName, 'exception' => $e]);
+			return new DataResponse(['error' => 'Failed to list files'], Http::STATUS_INTERNAL_SERVER_ERROR);
+		}
+	}
 
-                    try {
-                        $targetFolder = $userFolder->get($scoresFolder);
-                        if (!($targetFolder instanceof \OCP\Files\Folder)) {
-                            \OC::$server->getLogger()->warning('Configured path is not a folder: ' . $scoresFolder, ['app' => 'mxml-scores']);
-                            continue;
-                        }
+	/**
+	 * Build the (flat) folder structure for the file listing.
+	 *
+	 * - Folders containing more than one score are shown as folders
+	 * - Folders containing exactly one score show the score directly
+	 * - Folders without scores are ignored
+	 *
+	 * @param string[] $extensions
+	 * @return array{folders: array, files: array}
+	 */
+	private function buildFolderStructure(Folder $folder, array $extensions): array {
+		$folders = [];
+		$files = [];
 
-                        // Build folder structure for this configured folder
-                        $structure = $this->buildFolderStructure($targetFolder, $supportedExtensions);
-                        $allFolders = array_merge($allFolders, $structure['folders']);
-                        $allFiles = array_merge($allFiles, $structure['files']);
+		foreach ($folder->getDirectoryListing() as $node) {
+			if ($node instanceof Folder) {
+				$allFiles = $this->collectAllFilesRecursively($node, $extensions, $node->getName());
 
-                    } catch (NotFoundException $e) {
-                        \OC::$server->getLogger()->warning('Configured scores folder not found: ' . $scoresFolder, ['app' => 'mxml-scores']);
-                        continue;
-                    }
-                }
-            } else {
-                // No specific folder configured, scan user's root folder
-                $structure = $this->buildFolderStructure($userFolder, $supportedExtensions);
-                $allFolders = $structure['folders'];
-                $allFiles = $structure['files'];
-            }
+				if (count($allFiles) > 1) {
+					$folders[] = [
+						'id' => $node->getId(),
+						'name' => $node->getName(),
+						'path' => '/' . $node->getName(),
+						'type' => 'folder',
+						'files' => $allFiles,
+						'folders' => [],
+					];
+				} elseif (count($allFiles) === 1) {
+					$files[] = $allFiles[0];
+				}
+			} elseif ($node instanceof File) {
+				if ($this->hasSupportedExtension($node->getName(), $extensions)) {
+					$files[] = $this->describeFile($node, '/' . $node->getName());
+				}
+			}
+		}
 
-            return new DataResponse([
-                'folders' => $allFolders,
-                'files' => $allFiles
-            ]);
+		return [
+			'folders' => $folders,
+			'files' => $files,
+		];
+	}
 
-        } catch (\Exception $e) {
-            \OC::$server->getLogger()->error('Error in listFiles: ' . $e->getMessage(), ['app' => 'mxml-scores']);
-            return new DataResponse(['error' => 'Failed to list files'], Http::STATUS_INTERNAL_SERVER_ERROR);
-        }
-    }
+	/**
+	 * Recursively collect all music files in a folder and its subfolders.
+	 *
+	 * @param string[] $extensions
+	 */
+	private function collectAllFilesRecursively(Folder $folder, array $extensions, string $basePath = ''): array {
+		$allFiles = [];
 
-    /**
-     * Build folder structure for file listing
-     *
-     * @param \OCP\Files\Folder $folder The folder to scan
-     * @param array $extensions Array of supported file extensions
-     * @param string $path Current path (for recursion)
-     * @return array Structure with 'folders' and 'files' arrays
-     */
-    private function buildFolderStructure(\OCP\Files\Folder $folder, array $extensions, string $path = ''): array {
-        $folders = [];
-        $files = [];
+		foreach ($folder->getDirectoryListing() as $node) {
+			if ($node instanceof Folder) {
+				$subFiles = $this->collectAllFilesRecursively($node, $extensions, $basePath . '/' . $node->getName());
+				$allFiles = array_merge($allFiles, $subFiles);
+			} elseif ($node instanceof File) {
+				if ($this->hasSupportedExtension($node->getName(), $extensions)) {
+					$allFiles[] = $this->describeFile($node, $basePath . '/' . $node->getName());
+				}
+			}
+		}
 
-        // Solo primo livello di cartelle (visualizzazione flat)
-        foreach ($folder->getDirectoryListing() as $node) {
-            if ($node instanceof \OCP\Files\Folder) {
-                // Raccoglie TUTTI i file ricorsivamente da questa cartella e sottocartelle
-                $allFiles = $this->collectAllFilesRecursively($node, $extensions, $node->getName());
+		return $allFiles;
+	}
 
-                // NUOVA LOGICA:
-                // - Se la cartella contiene più di 1 file, mostrarla come cartella
-                // - Se la cartella contiene esattamente 1 file, mostrare direttamente il file (non la cartella)
-                if (count($allFiles) > 1) {
-                    // Più di un file: mostra la cartella
-                    $folders[] = [
-                        'id' => $node->getId(),
-                        'name' => $node->getName(),
-                        'path' => '/' . $node->getName(),
-                        'type' => 'folder',
-                        'files' => $allFiles,
-                        'folders' => [] // Nessuna sottocartella nella visualizzazione flat
-                    ];
-                } elseif (count($allFiles) === 1) {
-                    // Esattamente un file: mostra direttamente il file
-                    $files[] = $allFiles[0];
-                }
-                // Se count($allFiles) === 0, non fare nulla (cartella vuota ignorata)
-            } elseif ($node instanceof \OCP\Files\File) {
-                // File nella root della cartella di inizio
-                $extension = strtolower(pathinfo($node->getName(), PATHINFO_EXTENSION));
+	private function hasSupportedExtension(string $name, array $extensions): bool {
+		$extension = strtolower(pathinfo($name, PATHINFO_EXTENSION));
+		return in_array($extension, $extensions, true);
+	}
 
-                if (in_array($extension, $extensions)) {
-                    $files[] = [
-                        'id' => $node->getId(),
-                        'name' => $node->getName(),
-                        'path' => '/' . $node->getName(),
-                        'size' => $node->getSize(),
-                        'mimeType' => $node->getMimeType(),
-                        'modifiedTime' => $node->getMTime(),
-                        'type' => 'file'
-                    ];
-                }
-            }
-        }
+	private function describeFile(File $file, string $path): array {
+		return [
+			'id' => $file->getId(),
+			'name' => $file->getName(),
+			'path' => $path,
+			'size' => $file->getSize(),
+			'mimeType' => $file->getMimeType(),
+			'modifiedTime' => $file->getMTime(),
+			'type' => 'file',
+		];
+	}
 
-        return [
-            'folders' => $folders,
-            'files' => $files
-        ];
-    }
+	#[NoAdminRequired]
+	public function createShare(int $fileId): DataResponse {
+		if ($this->userId === null) {
+			return new DataResponse(['error' => 'User not logged in'], Http::STATUS_UNAUTHORIZED);
+		}
 
-    /**
-     * Raccoglie ricorsivamente tutti i file musicali da una cartella e tutte le sue sottocartelle
-     *
-     * @param \OCP\Files\Folder $folder The folder to scan recursively
-     * @param array $extensions Array of supported file extensions
-     * @param string $basePath Base path for building file paths
-     * @return array Array of file information arrays
-     */
-    private function collectAllFilesRecursively(\OCP\Files\Folder $folder, array $extensions, string $basePath = ''): array {
-        $allFiles = [];
+		if ($fileId <= 0) {
+			return new DataResponse(['error' => 'Invalid file ID'], Http::STATUS_BAD_REQUEST);
+		}
 
-        foreach ($folder->getDirectoryListing() as $node) {
-            if ($node instanceof \OCP\Files\Folder) {
-                // Ricorsione nelle sottocartelle
-                $subFiles = $this->collectAllFilesRecursively($node, $extensions, $basePath . '/' . $node->getName());
-                $allFiles = array_merge($allFiles, $subFiles);
-            } elseif ($node instanceof \OCP\Files\File) {
-                $extension = strtolower(pathinfo($node->getName(), PATHINFO_EXTENSION));
+		try {
+			$userFolder = $this->rootFolder->getUserFolder($this->userId);
+			$file = $userFolder->getFirstNodeById($fileId);
 
-                if (in_array($extension, $extensions)) {
-                    $relativePath = $basePath . '/' . $node->getName();
-                    $allFiles[] = [
-                        'id' => $node->getId(),
-                        'name' => $node->getName(),
-                        'path' => $relativePath,
-                        'size' => $node->getSize(),
-                        'mimeType' => $node->getMimeType(),
-                        'modifiedTime' => $node->getMTime(),
-                        'type' => 'file'
-                    ];
-                }
-            }
-        }
+			if ($file === null) {
+				return new DataResponse(['error' => 'File not found'], Http::STATUS_NOT_FOUND);
+			}
 
-        return $allFiles;
-    }
+			if (!($file instanceof File)) {
+				return new DataResponse(['error' => 'Not a file'], Http::STATUS_BAD_REQUEST);
+			}
 
-    /**
-     * @NoAdminRequired
-     */
-    public function createShare(int $fileId): DataResponse {
-        // Check authentication
-        if ($this->userId === null) {
-            return new DataResponse(['error' => 'User not logged in'], Http::STATUS_UNAUTHORIZED);
-        }
+			// Reuse an existing public link share if there is one
+			$existingShares = $this->shareManager->getSharesBy($this->userId, IShare::TYPE_LINK, $file, false, -1, 0);
 
-        // Validate fileId
-        if ($fileId <= 0) {
-            return new DataResponse(['error' => 'Invalid file ID'], Http::STATUS_BAD_REQUEST);
-        }
+			if (count($existingShares) > 0) {
+				$token = $existingShares[0]->getToken();
+			} else {
+				$share = $this->shareManager->newShare();
+				$share->setNode($file);
+				$share->setShareType(IShare::TYPE_LINK);
+				$share->setSharedBy($this->userId);
+				$share->setPermissions(Constants::PERMISSION_READ);
 
-        try {
+				$share = $this->shareManager->createShare($share);
+				$token = $share->getToken();
+			}
 
-            $userFolder = $this->rootFolder->getUserFolder($this->userId);
-            $files = $userFolder->getById($fileId);
+			$publicUrl = $this->urlGenerator->linkToRouteAbsolute($this->appName . '.public.showShare', ['token' => $token]);
 
-            if (count($files) === 0) {
-                return new DataResponse(['error' => 'File not found'], Http::STATUS_NOT_FOUND);
-            }
-
-            $file = $files[0];
-
-            if (!($file instanceof \OCP\Files\File)) {
-                return new DataResponse(['error' => 'Not a file'], Http::STATUS_BAD_REQUEST);
-            }
-
-            // Check if a public share already exists for this file
-            $existingShares = $this->shareManager->getSharesBy($this->userId, \OCP\Share\IShare::TYPE_LINK, $file, false, -1, 0);
-
-            if (count($existingShares) > 0) {
-                // Return existing share
-                $share = $existingShares[0];
-                $token = $share->getToken();
-            } else {
-                // Create new public share
-                $share = $this->shareManager->newShare();
-                $share->setNode($file);
-                $share->setShareType(\OCP\Share\IShare::TYPE_LINK);
-                $share->setSharedBy($this->userId);
-                $share->setPermissions(\OCP\Constants::PERMISSION_READ);
-
-                $share = $this->shareManager->createShare($share);
-                $token = $share->getToken();
-            }
-
-            // Generate public URL
-            $publicUrl = $this->urlGenerator->linkToRouteAbsolute('mxml-scores.public.showShare', ['token' => $token]);
-
-            return new DataResponse([
-                'token' => $token,
-                'url' => $publicUrl
-            ]);
-
-        } catch (NotFoundException $e) {
-            return new DataResponse(['error' => 'File not found'], Http::STATUS_NOT_FOUND);
-        } catch (\Exception $e) {
-            \OC::$server->getLogger()->error('Error in createShare: ' . $e->getMessage(), ['app' => 'mxml-scores']);
-            return new DataResponse(['error' => 'Failed to create share'], Http::STATUS_INTERNAL_SERVER_ERROR);
-        }
-    }
+			return new DataResponse([
+				'token' => $token,
+				'url' => $publicUrl,
+			]);
+		} catch (NotFoundException $e) {
+			return new DataResponse(['error' => 'File not found'], Http::STATUS_NOT_FOUND);
+		} catch (\Exception $e) {
+			$this->logger->error('Error in createShare: ' . $e->getMessage(), ['app' => $this->appName, 'exception' => $e]);
+			return new DataResponse(['error' => 'Failed to create share'], Http::STATUS_INTERNAL_SERVER_ERROR);
+		}
+	}
 }

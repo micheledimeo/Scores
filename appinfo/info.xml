@@ -22,7 +22,7 @@ Features:
 - 📱 Responsive Design: Adaptive layout with collapsible sidebar
 ]]></description>
 
-  <version>0.9.17</version>
+  <version>0.10.0</version>
   <licence>agpl</licence>
   <author mail="micheledimeo@gmail.com">Michele</author>
   <namespace>Scores</namespace>
@@ -39,8 +39,8 @@ Features:
   <screenshot>https://raw.githubusercontent.com/micheledimeo/Scores/main/project-files/screenshots/Scores%20-%202.png</screenshot>
 
   <dependencies>
-    <nextcloud min-version="28" max-version="33" />
-    <php min-version="8.1" max-version="8.4" />
+    <nextcloud min-version="30" max-version="34" />
+    <php min-version="8.1" max-version="8.5" />
   </dependencies>
 
   <navigations>

@@ -1,197 +1,181 @@
 <?php
+/**
+ * SPDX-FileCopyrightText: 2025 Michele <michele@ottoniascoppio.org>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
 declare(strict_types=1);
 
 namespace OCA\Scores\Controller;
 
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
+use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\DataResponse;
-use OCP\IConfig;
-use OCP\IRequest;
-use OCP\IGroupManager;
+use OCP\Files\Folder;
 use OCP\Files\IRootFolder;
 use OCP\Files\NotFoundException;
+use OCP\IAppConfig;
+use OCP\IGroupManager;
+use OCP\IRequest;
+use Psr\Log\LoggerInterface;
 
+/**
+ * Admin settings for the Scores app.
+ *
+ * The endpoints are reachable by every logged-in user (#[NoAdminRequired]) so that
+ * the frontend can ask whether the current user is an admin; every write/browse
+ * operation still checks admin privileges explicitly.
+ */
 class SettingsController extends Controller {
-    private IConfig $config;
-    private IGroupManager $groupManager;
-    private IRootFolder $rootFolder;
-    private ?string $userId;
+	public function __construct(
+		string $appName,
+		IRequest $request,
+		private IAppConfig $appConfig,
+		private IGroupManager $groupManager,
+		private IRootFolder $rootFolder,
+		private LoggerInterface $logger,
+		private ?string $userId,
+	) {
+		parent::__construct($appName, $request);
+	}
 
-    public function __construct(
-        string $appName,
-        IRequest $request,
-        IConfig $config,
-        IGroupManager $groupManager,
-        IRootFolder $rootFolder,
-        ?string $userId
-    ) {
-        parent::__construct($appName, $request);
-        $this->config = $config;
-        $this->groupManager = $groupManager;
-        $this->rootFolder = $rootFolder;
-        $this->userId = $userId;
-    }
+	#[NoAdminRequired]
+	public function isAdmin(): DataResponse {
+		if ($this->userId === null) {
+			return new DataResponse(['isAdmin' => false], Http::STATUS_UNAUTHORIZED);
+		}
 
-    /**
-     * @NoAdminRequired
-     */
-    public function isAdmin(): DataResponse {
-        if ($this->userId === null) {
-            return new DataResponse(['isAdmin' => false], Http::STATUS_UNAUTHORIZED);
-        }
+		return new DataResponse(['isAdmin' => $this->groupManager->isAdmin($this->userId)]);
+	}
 
-        $isAdmin = $this->groupManager->isAdmin($this->userId);
-        return new DataResponse(['isAdmin' => $isAdmin]);
-    }
+	#[NoAdminRequired]
+	public function getScoresFolder(): DataResponse {
+		if ($error = $this->checkAdmin()) {
+			return $error;
+		}
 
-    /**
-     * @NoAdminRequired
-     */
-    public function getScoresFolder(): DataResponse {
-        if ($this->userId === null) {
-            return new DataResponse(['error' => 'User not logged in'], Http::STATUS_UNAUTHORIZED);
-        }
+		// Current format: JSON array of folder paths
+		$folderPathsJson = $this->appConfig->getValueString($this->appName, 'scores_folders', '');
+		if (!empty($folderPathsJson)) {
+			$folderPaths = json_decode($folderPathsJson, true);
+			if (is_array($folderPaths)) {
+				return new DataResponse(['folderPaths' => $folderPaths]);
+			}
+		}
 
-        // Check if user is admin
-        if (!$this->groupManager->isAdmin($this->userId)) {
-            return new DataResponse(['error' => 'Admin access required'], Http::STATUS_FORBIDDEN);
-        }
+		// Legacy format: single folder path
+		$folderPath = $this->appConfig->getValueString($this->appName, 'scores_folder', '');
+		if (!empty($folderPath)) {
+			return new DataResponse(['folderPath' => $folderPath]);
+		}
 
-        // Try to get array of folder paths (new format)
-        $folderPathsJson = $this->config->getAppValue($this->appName, 'scores_folders', '');
-        if (!empty($folderPathsJson)) {
-            $folderPaths = json_decode($folderPathsJson, true);
-            if (is_array($folderPaths)) {
-                return new DataResponse(['folderPaths' => $folderPaths]);
-            }
-        }
+		return new DataResponse(['folderPaths' => []]);
+	}
 
-        // Fallback: try old single path format for backward compatibility
-        $folderPath = $this->config->getAppValue($this->appName, 'scores_folder', '');
-        if (!empty($folderPath)) {
-            return new DataResponse(['folderPath' => $folderPath]);
-        }
+	#[NoAdminRequired]
+	public function setScoresFolder(?array $folderPaths = null): DataResponse {
+		if ($error = $this->checkAdmin()) {
+			return $error;
+		}
 
-        return new DataResponse(['folderPaths' => []]);
-    }
+		$folderPaths ??= [];
+		$validatedPaths = [];
 
-    /**
-     * @NoAdminRequired
-     */
-    public function setScoresFolder(array $folderPaths = null): DataResponse {
-        if ($this->userId === null) {
-            return new DataResponse(['error' => 'User not logged in'], Http::STATUS_UNAUTHORIZED);
-        }
+		try {
+			$userFolder = $this->rootFolder->getUserFolder($this->userId);
+		} catch (\Exception $e) {
+			return new DataResponse(['error' => 'Cannot access user folder'], Http::STATUS_INTERNAL_SERVER_ERROR);
+		}
 
-        // Check if user is admin
-        if (!$this->groupManager->isAdmin($this->userId)) {
-            return new DataResponse(['error' => 'Admin access required'], HTTP::STATUS_FORBIDDEN);
-        }
+		foreach ($folderPaths as $path) {
+			if (!is_string($path)) {
+				return new DataResponse(['error' => 'Invalid path'], Http::STATUS_BAD_REQUEST);
+			}
 
-        // Handle null or empty array
-        if ($folderPaths === null) {
-            $folderPaths = [];
-        }
+			$path = trim($path, '/');
 
-        // Validate and sanitize each folder path
-        $validatedPaths = [];
-        $userFolder = null;
+			// Security: prevent path traversal
+			if (str_contains($path, '..') || str_contains($path, '\\')) {
+				return new DataResponse(['error' => 'Invalid path: path traversal not allowed in: ' . $path], Http::STATUS_BAD_REQUEST);
+			}
 
-        try {
-            $userFolder = $this->rootFolder->getUserFolder($this->userId);
-        } catch (\Exception $e) {
-            return new DataResponse(['error' => 'Cannot access user folder'], Http::STATUS_INTERNAL_SERVER_ERROR);
-        }
+			// Empty path means the user's root folder, which is valid
+			if ($path !== '') {
+				try {
+					$targetFolder = $userFolder->get($path);
+					if (!($targetFolder instanceof Folder)) {
+						return new DataResponse(['error' => 'Path is not a folder: ' . $path], Http::STATUS_BAD_REQUEST);
+					}
+				} catch (NotFoundException $e) {
+					return new DataResponse(['error' => 'Folder not found: ' . $path], Http::STATUS_NOT_FOUND);
+				}
+			}
 
-        foreach ($folderPaths as $path) {
-            // Remove leading/trailing slashes
-            $path = trim($path, '/');
+			$validatedPaths[] = $path;
+		}
 
-            // Security: Prevent path traversal attacks
-            if (str_contains($path, '..') || str_contains($path, '\\')) {
-                return new DataResponse(['error' => 'Invalid path: path traversal not allowed in: ' . $path], Http::STATUS_BAD_REQUEST);
-            }
+		$this->appConfig->setValueString($this->appName, 'scores_folders', json_encode($validatedPaths));
 
-            // Verify folder exists (empty path means root, which is valid)
-            if (!empty($path)) {
-                try {
-                    $targetFolder = $userFolder->get($path);
-                    if (!($targetFolder instanceof \OCP\Files\Folder)) {
-                        return new DataResponse(['error' => 'Path is not a folder: ' . $path], Http::STATUS_BAD_REQUEST);
-                    }
-                } catch (NotFoundException $e) {
-                    return new DataResponse(['error' => 'Folder not found: ' . $path], Http::STATUS_NOT_FOUND);
-                }
-            }
+		return new DataResponse(['success' => true, 'folderPaths' => $validatedPaths]);
+	}
 
-            $validatedPaths[] = $path;
-        }
+	#[NoAdminRequired]
+	public function browseFolders(string $path = ''): DataResponse {
+		if ($error = $this->checkAdmin()) {
+			return $error;
+		}
 
-        // Save to app config as JSON
-        $this->config->setAppValue($this->appName, 'scores_folders', json_encode($validatedPaths));
+		// Security: prevent path traversal
+		if (str_contains($path, '..') || str_contains($path, '\\')) {
+			return new DataResponse(['error' => 'Invalid path: path traversal not allowed'], Http::STATUS_BAD_REQUEST);
+		}
 
-        return new DataResponse(['success' => true, 'folderPaths' => $validatedPaths]);
-    }
+		try {
+			$userFolder = $this->rootFolder->getUserFolder($this->userId);
 
-    /**
-     * @NoAdminRequired
-     */
-    public function browseFolders(string $path = ''): DataResponse {
-        if ($this->userId === null) {
-            return new DataResponse(['error' => 'User not logged in'], Http::STATUS_UNAUTHORIZED);
-        }
+			$targetFolder = $userFolder;
+			if ($path !== '') {
+				$targetFolder = $userFolder->get($path);
+				if (!($targetFolder instanceof Folder)) {
+					return new DataResponse(['error' => 'Not a folder'], Http::STATUS_BAD_REQUEST);
+				}
+			}
 
-        // Check if user is admin
-        if (!$this->groupManager->isAdmin($this->userId)) {
-            return new DataResponse(['error' => 'Admin access required'], Http::STATUS_FORBIDDEN);
-        }
+			$folders = [];
+			foreach ($targetFolder->getDirectoryListing() as $node) {
+				if ($node instanceof Folder) {
+					$folders[] = [
+						'id' => $node->getId(),
+						'name' => $node->getName(),
+						'path' => $path === '' ? $node->getName() : $path . '/' . $node->getName(),
+					];
+				}
+			}
 
-        try {
-            $userFolder = $this->rootFolder->getUserFolder($this->userId);
+			usort($folders, static fn (array $a, array $b): int => strcasecmp($a['name'], $b['name']));
 
-            // Security: Prevent path traversal attacks
-            if (str_contains($path, '..') || str_contains($path, '\\')) {
-                return new DataResponse(['error' => 'Invalid path: path traversal not allowed'], Http::STATUS_BAD_REQUEST);
-            }
+			return new DataResponse([
+				'folders' => $folders,
+				'currentPath' => $path,
+			]);
+		} catch (NotFoundException $e) {
+			return new DataResponse(['error' => 'Folder not found'], Http::STATUS_NOT_FOUND);
+		} catch (\Exception $e) {
+			$this->logger->error('Error in browseFolders: ' . $e->getMessage(), ['app' => $this->appName, 'exception' => $e]);
+			return new DataResponse(['error' => 'Failed to browse folders'], Http::STATUS_INTERNAL_SERVER_ERROR);
+		}
+	}
 
-            // Get target folder
-            $targetFolder = $userFolder;
-            if (!empty($path)) {
-                $targetFolder = $userFolder->get($path);
-                if (!($targetFolder instanceof \OCP\Files\Folder)) {
-                    return new DataResponse(['error' => 'Not a folder'], Http::STATUS_BAD_REQUEST);
-                }
-            }
-
-            // Get only folders (not files)
-            $folders = [];
-            foreach ($targetFolder->getDirectoryListing() as $node) {
-                if ($node instanceof \OCP\Files\Folder) {
-                    $relativePath = empty($path) ? $node->getName() : $path . '/' . $node->getName();
-                    $folders[] = [
-                        'id' => $node->getId(),
-                        'name' => $node->getName(),
-                        'path' => $relativePath
-                    ];
-                }
-            }
-
-            // Sort folders alphabetically
-            usort($folders, function($a, $b) {
-                return strcasecmp($a['name'], $b['name']);
-            });
-
-            return new DataResponse([
-                'folders' => $folders,
-                'currentPath' => $path
-            ]);
-
-        } catch (NotFoundException $e) {
-            return new DataResponse(['error' => 'Folder not found'], Http::STATUS_NOT_FOUND);
-        } catch (\Exception $e) {
-            \OC::$server->getLogger()->error('Error in browseFolders: ' . $e->getMessage(), ['app' => 'mxml-scores']);
-            return new DataResponse(['error' => 'Failed to browse folders'], Http::STATUS_INTERNAL_SERVER_ERROR);
-        }
-    }
+	/**
+	 * @return DataResponse|null Error response when the user is not a logged-in admin
+	 */
+	private function checkAdmin(): ?DataResponse {
+		if ($this->userId === null) {
+			return new DataResponse(['error' => 'User not logged in'], Http::STATUS_UNAUTHORIZED);
+		}
+		if (!$this->groupManager->isAdmin($this->userId)) {
+			return new DataResponse(['error' => 'Admin access required'], Http::STATUS_FORBIDDEN);
+		}
+		return null;
+	}
 }

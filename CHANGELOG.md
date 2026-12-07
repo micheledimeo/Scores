@@ -5,6 +5,27 @@ All notable changes to the Scores app will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.10.0] - 2026-12-07
+
+### Added
+- **Nextcloud 34 support**: compatibility range is now Nextcloud 30 – 34 (tested on Nextcloud Hub 26 Spring, 34.0.6)
+- **PHP 8.5 support**: PHP range is now 8.1 – 8.5
+- **Translations shipped with the app**: the `l10n` folder (DE, ES, FR, IT, NL) is now included in the release package; JS translation files regenerated from the JSON sources, including the new Help screen strings
+
+### Changed
+- Welcome screen tips and Help ("How to Use Scores") texts are now fully translatable
+- Controllers use PHP attributes (`#[NoAdminRequired]`, `#[NoCSRFRequired]`, `#[PublicPage]`) instead of docblock annotations
+- App settings use `IAppConfig` instead of the deprecated `IConfig` app-value methods
+- Files are resolved with `Folder::getFirstNodeById()` instead of the deprecated `getById()`
+- Logging uses an injected PSR-3 `LoggerInterface` instead of the removed `\OC::$server->getLogger()` private API
+- Release is now signed with the official `occ integrity:sign-app` tool
+
+### Fixed
+- Public share links were generated with a wrong route name (`mxml-scores.public.showShare`)
+- Public share page failed to load because of a wrong `IInitialState` import
+- Implicitly nullable parameter in `setScoresFolder()` (deprecated since PHP 8.4)
+- Main template no longer emits a nested `<html>` document inside the Nextcloud layout
+
 ## [0.9.17] - 2024-12-09
 
 ### Changed
