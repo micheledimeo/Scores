@@ -5,6 +5,16 @@ All notable changes to the Scores app will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.23.0
+
+- The score follows Nextcloud's theme: in a dark theme it is drawn in light colours on a dark background.
+- Short part names (abbreviations) on the systems after the first one.
+- New A button in the playback bar to show or hide lyrics and chord symbols, offered only when the score has them; the choice is remembered.
+
+## 0.22.0
+
+- Favorites: mark scores with the star button next to their name, and use the star beside the search box to show only your favorites. Favorites are saved per user.
+
 ## 0.21.0
 
 - Click a measure in the score to start playing from that measure.

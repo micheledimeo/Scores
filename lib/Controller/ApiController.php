@@ -17,6 +17,7 @@ use OCP\Files\Folder;
 use OCP\Files\IRootFolder;
 use OCP\Files\NotFoundException;
 use OCP\IAppConfig;
+use OCP\IConfig;
 use OCP\IRequest;
 use OCP\IURLGenerator;
 use OCP\Share\IManager as ShareManager;
@@ -35,6 +36,7 @@ class ApiController extends Controller {
 		IRequest $request,
 		private IRootFolder $rootFolder,
 		private IAppConfig $appConfig,
+		private IConfig $config,
 		private ShareManager $shareManager,
 		private IURLGenerator $urlGenerator,
 		private LoggerInterface $logger,
@@ -251,6 +253,37 @@ class ApiController extends Controller {
 			'modifiedTime' => $file->getMTime(),
 			'type' => 'file',
 		];
+	}
+
+
+	#[NoAdminRequired]
+	public function getFavorites(): DataResponse {
+		if ($this->userId === null) {
+			return new DataResponse(['error' => 'User not logged in'], Http::STATUS_UNAUTHORIZED);
+		}
+		$raw = $this->config->getUserValue($this->userId, $this->appName, 'favorites', '[]');
+		$ids = json_decode($raw, true);
+		if (!is_array($ids)) {
+			$ids = [];
+		}
+		$ids = array_values(array_filter(array_map('intval', $ids), fn ($i) => $i > 0));
+		return new DataResponse(['favorites' => $ids]);
+	}
+
+	#[NoAdminRequired]
+	public function setFavorites(?array $favorites = null): DataResponse {
+		if ($this->userId === null) {
+			return new DataResponse(['error' => 'User not logged in'], Http::STATUS_UNAUTHORIZED);
+		}
+		$ids = [];
+		foreach (($favorites ?? []) as $id) {
+			$id = (int)$id;
+			if ($id > 0 && !in_array($id, $ids, true)) {
+				$ids[] = $id;
+			}
+		}
+		$this->config->setUserValue($this->userId, $this->appName, 'favorites', json_encode($ids));
+		return new DataResponse(['favorites' => $ids]);
 	}
 
 	#[NoAdminRequired]

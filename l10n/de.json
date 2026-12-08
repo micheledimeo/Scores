@@ -114,7 +114,16 @@
         "Click the last measure of the section": "Klicke auf den letzten Takt des Abschnitts",
         "Section: measure {number}": "Abschnitt: Takt {number}",
         "Section: measures {first}–{last}": "Abschnitt: Takte {first}–{last}",
-        "Click a measure in the score to start playing from there. To practise one passage, press the Section button, then click its first and last measure: the passage is highlighted and repeated until you stop. Press Escape or the button again to clear it.": "Klicke auf einen Takt in der Partitur, um dort mit dem Abspielen zu beginnen. Um eine Passage zu üben, drücke die Abschnitt-Taste und klicke auf ihren ersten und letzten Takt: Die Passage wird hervorgehoben und wiederholt, bis du stoppst. Drücke Escape oder erneut die Taste, um sie aufzuheben."
+        "Click a measure in the score to start playing from there. To practise one passage, press the Section button, then click its first and last measure: the passage is highlighted and repeated until you stop. Press Escape or the button again to clear it.": "Klicke auf einen Takt in der Partitur, um dort mit dem Abspielen zu beginnen. Um eine Passage zu üben, drücke die Abschnitt-Taste und klicke auf ihren ersten und letzten Takt: Die Passage wird hervorgehoben und wiederholt, bis du stoppst. Drücke Escape oder erneut die Taste, um sie aufzuheben.",
+        "Show only favorites": "Nur Favoriten anzeigen",
+        "Show all scores": "Alle Partituren anzeigen",
+        "Add to favorites": "Zu Favoriten hinzufügen",
+        "Remove from favorites": "Aus Favoriten entfernen",
+        "Mark a score as a favorite with the star button next to its name. The star beside the search box then shows only your favorites; press it again to show everything.": "Markiere eine Partitur mit dem Stern-Knopf neben ihrem Namen als Favorit. Der Stern neben dem Suchfeld zeigt dann nur deine Favoriten; drücke ihn erneut, um alles anzuzeigen.",
+        "Text in the score": "Text in der Partitur",
+        "Lyrics": "Liedtext",
+        "Chord symbols": "Akkordsymbole",
+        "With a dark Nextcloud theme the score is drawn in light colours on a dark background. When a score has lyrics or chord symbols, the A button on the right of the playback bar shows or hides them.": "Mit einem dunklen Nextcloud-Design wird die Partitur in hellen Farben auf dunklem Hintergrund dargestellt. Hat eine Partitur Liedtext oder Akkordsymbole, blendet die Taste A rechts in der Wiedergabeleiste sie ein oder aus."
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }

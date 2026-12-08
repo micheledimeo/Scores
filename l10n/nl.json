@@ -114,7 +114,16 @@
         "Click the last measure of the section": "Klik op de laatste maat van de sectie",
         "Section: measure {number}": "Sectie: maat {number}",
         "Section: measures {first}–{last}": "Sectie: maten {first}–{last}",
-        "Click a measure in the score to start playing from there. To practise one passage, press the Section button, then click its first and last measure: the passage is highlighted and repeated until you stop. Press Escape or the button again to clear it.": "Klik op een maat in de partituur om vanaf daar te spelen. Om een passage te oefenen, druk je op de knop Sectie en klik je op de eerste en de laatste maat: de passage wordt gemarkeerd en herhaald tot je stopt. Druk op Esc of nogmaals op de knop om het te wissen."
+        "Click a measure in the score to start playing from there. To practise one passage, press the Section button, then click its first and last measure: the passage is highlighted and repeated until you stop. Press Escape or the button again to clear it.": "Klik op een maat in de partituur om vanaf daar te spelen. Om een passage te oefenen, druk je op de knop Sectie en klik je op de eerste en de laatste maat: de passage wordt gemarkeerd en herhaald tot je stopt. Druk op Esc of nogmaals op de knop om het te wissen.",
+        "Show only favorites": "Alleen favorieten tonen",
+        "Show all scores": "Alle partituren tonen",
+        "Add to favorites": "Aan favorieten toevoegen",
+        "Remove from favorites": "Uit favorieten verwijderen",
+        "Mark a score as a favorite with the star button next to its name. The star beside the search box then shows only your favorites; press it again to show everything.": "Markeer een partituur als favoriet met de sterknop naast de naam. De ster naast het zoekvak toont dan alleen je favorieten; druk er nogmaals op om alles te tonen.",
+        "Text in the score": "Tekst in de partituur",
+        "Lyrics": "Songtekst",
+        "Chord symbols": "Akkoordsymbolen",
+        "With a dark Nextcloud theme the score is drawn in light colours on a dark background. When a score has lyrics or chord symbols, the A button on the right of the playback bar shows or hides them.": "Met een donker Nextcloud-thema wordt de partituur in lichte kleuren op een donkere achtergrond getekend. Heeft een partituur songtekst of akkoordsymbolen, dan toont of verbergt de knop A rechts in de afspeelbalk ze."
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }

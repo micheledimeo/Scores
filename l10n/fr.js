@@ -115,6 +115,15 @@ OC.L10N.register(
     "Click the last measure of the section" : "Cliquez sur la dernière mesure de la section",
     "Section: measure {number}" : "Section : mesure {number}",
     "Section: measures {first}–{last}" : "Section : mesures {first}–{last}",
-    "Click a measure in the score to start playing from there. To practise one passage, press the Section button, then click its first and last measure: the passage is highlighted and repeated until you stop. Press Escape or the button again to clear it." : "Cliquez sur une mesure de la partition pour lancer la lecture à partir de là. Pour travailler un passage, appuyez sur le bouton Section puis cliquez sur sa première et sa dernière mesure : le passage est surligné et répété jusqu'à ce que vous arrêtiez. Appuyez sur Échap ou de nouveau sur le bouton pour l'annuler."
+    "Click a measure in the score to start playing from there. To practise one passage, press the Section button, then click its first and last measure: the passage is highlighted and repeated until you stop. Press Escape or the button again to clear it." : "Cliquez sur une mesure de la partition pour lancer la lecture à partir de là. Pour travailler un passage, appuyez sur le bouton Section puis cliquez sur sa première et sa dernière mesure : le passage est surligné et répété jusqu'à ce que vous arrêtiez. Appuyez sur Échap ou de nouveau sur le bouton pour l'annuler.",
+    "Show only favorites" : "Afficher uniquement les favoris",
+    "Show all scores" : "Afficher toutes les partitions",
+    "Add to favorites" : "Ajouter aux favoris",
+    "Remove from favorites" : "Retirer des favoris",
+    "Mark a score as a favorite with the star button next to its name. The star beside the search box then shows only your favorites; press it again to show everything." : "Marquez une partition comme favorite avec le bouton étoile à côté de son nom. L'étoile à côté de la recherche n'affiche alors que vos favoris ; appuyez de nouveau pour tout afficher.",
+    "Text in the score" : "Texte de la partition",
+    "Lyrics" : "Paroles",
+    "Chord symbols" : "Symboles d'accords",
+    "With a dark Nextcloud theme the score is drawn in light colours on a dark background. When a score has lyrics or chord symbols, the A button on the right of the playback bar shows or hides them." : "Avec un thème sombre de Nextcloud, la partition est dessinée en couleurs claires sur fond sombre. Si une partition contient des paroles ou des symboles d'accords, le bouton A à droite de la barre de lecture les affiche ou les masque."
 },
 "nplurals=2; plural=(n > 1);");

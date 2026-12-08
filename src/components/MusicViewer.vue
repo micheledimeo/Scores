@@ -153,6 +153,27 @@
 			</div>
 
 			<div class="view" role="group" :aria-label="t('scores', 'View')">
+				<NcActions
+					v-if="isLoaded && (hasLyrics || hasChords)"
+					variant="tertiary"
+					:aria-label="t('scores', 'Text in the score')"
+					:title="t('scores', 'Text in the score')">
+					<template #icon>
+						<FormatTextVariant :size="20" />
+					</template>
+					<NcActionCheckbox
+						v-if="hasLyrics"
+						:model-value="showLyrics"
+						@update:model-value="setShowLyrics">
+						{{ t('scores', 'Lyrics') }}
+					</NcActionCheckbox>
+					<NcActionCheckbox
+						v-if="hasChords"
+						:model-value="showChords"
+						@update:model-value="setShowChords">
+						{{ t('scores', 'Chord symbols') }}
+					</NcActionCheckbox>
+				</NcActions>
 				<NcButton
 					variant="tertiary"
 					:disabled="!isLoaded"
@@ -249,6 +270,7 @@
 				v-if="!loading"
 				ref="osmdContainer"
 				class="osmd-container"
+				:class="{ 'osmd-container--dark': darkScore }"
 				@click="onScoreClick" />
 		</div>
 
@@ -321,6 +343,8 @@ import { translate as t } from '@nextcloud/l10n'
 
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
+import NcActions from '@nextcloud/vue/components/NcActions'
+import NcActionCheckbox from '@nextcloud/vue/components/NcActionCheckbox'
 
 import { OpenSheetMusicDisplay } from 'opensheetmusicdisplay'
 import { buildTimeline } from '../playback/Timeline.js'
@@ -347,6 +371,7 @@ import VolumeHigh from 'vue-material-design-icons/VolumeHigh.vue'
 import Keyboard from 'vue-material-design-icons/Keyboard.vue'
 import PlayCircleOutline from 'vue-material-design-icons/PlayCircleOutline.vue'
 import Selection from 'vue-material-design-icons/Selection.vue'
+import FormatTextVariant from 'vue-material-design-icons/FormatTextVariant.vue'
 
 /** Mixer channel states, cycled Play -> Solo -> Mute -> Play */
 const InstrumentState = { PLAY: 'play', SOLO: 'solo', MUTE: 'mute' }
@@ -369,6 +394,30 @@ function decodeScoreContent(base64) {
 }
 
 /** The theme's primary colour (Nextcloud CSS variable), for the score cursor */
+/** [r, g, b] of a CSS colour written as #rgb, #rrggbb or rgb()/rgba(), or null */
+function parseColor(value) {
+	const v = (value || '').trim()
+	let m = v.match(/^#([0-9a-f]{3})$/i)
+	if (m) return m[1].split('').map(c => parseInt(c + c, 16))
+	m = v.match(/^#([0-9a-f]{6})/i)
+	if (m) return [0, 2, 4].map(i => parseInt(m[1].slice(i, i + 2), 16))
+	m = v.match(/^rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)/i)
+	if (m) return [+m[1], +m[2], +m[3]]
+	return null
+}
+
+/** Nextcloud is using a dark theme (its own setting, or the system's when the theme follows it) */
+function isDarkTheme() {
+	const rgb = parseColor(getComputedStyle(document.body).getPropertyValue('--color-main-background'))
+	if (!rgb) return window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false
+	const [r, g, b] = rgb
+	return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 < 0.5
+}
+
+function themeTextColor() {
+	return getComputedStyle(document.body).getPropertyValue('--color-main-text').trim() || '#ebebeb'
+}
+
 function themePrimaryColor() {
 	const value = getComputedStyle(document.body).getPropertyValue('--color-primary-element').trim()
 	return value || '#00679e'
@@ -379,6 +428,9 @@ export default {
 	components: {
 		NcButton,
 		NcLoadingIcon,
+		NcActions,
+		NcActionCheckbox,
+		FormatTextVariant,
 		Play,
 		Pause,
 		Stop,
@@ -443,6 +495,13 @@ export default {
 		const fullscreenSupported = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled)
 		const isMobile = window.innerWidth <= 768
 		const zoomLevel = ref(isMobile ? 0.7 : 1.0)
+		// the score follows Nextcloud's theme: light notes on the dark background in a dark theme
+		const darkScore = ref(isDarkTheme())
+		// lyrics and chord symbols: shown unless the user turned them off (remembered in this browser)
+		const hasLyrics = ref(false)
+		const hasChords = ref(false)
+		const showLyrics = ref(localStorage.getItem('scores_show_lyrics') !== '0')
+		const showChords = ref(localStorage.getItem('scores_show_chords') !== '0')
 		const isFullscreen = ref(false)
 		const currentTime = ref(0)
 		const totalDuration = ref(0)
@@ -553,7 +612,9 @@ export default {
 					drawLyricist: true,
 					drawCredits: true,
 					drawPartNames: true,
-					drawPartAbbreviations: false,
+					// short part names on the systems after the first one
+					drawPartAbbreviations: true,
+					drawLyrics: showLyrics.value,
 					drawFingerings: true,
 					drawMeasureNumbers: true,
 					measureNumberInterval: 5,
@@ -568,6 +629,8 @@ export default {
 				instance.EngravingRules.FingeringPosition = 0 // PlacementEnum.Above
 				instance.EngravingRules.FingeringPositionFromXML = false
 				instance.EngravingRules.FingeringTextSize = 1.2
+				instance.EngravingRules.RenderChordSymbols = showChords.value
+				applyScoreColors(instance)
 				// narrow screens: OSMD centres the title without regard to the composer on the right
 				if (osmdContainer.value.clientWidth / zoomLevel.value < 1000) {
 					instance.EngravingRules.SheetTitleHeight = 2.6
@@ -597,6 +660,7 @@ export default {
 				watchScoreDrawing()
 
 				totalMeasures.value = osmd.value.Sheet?.SourceMeasures?.length ?? 0
+				detectTextLayers()
 				if (localStorage.getItem('musicxmlviewer_welcome_shown') === 'true') {
 					showWelcome.value = false
 				}
@@ -1183,6 +1247,66 @@ export default {
 		}
 
 		/** Lay the score out again (zoom, parts shown) and put the cursor back on the same note */
+		/** Notes, labels and lines in the theme's text colour on a dark theme; the page stays transparent (the cursor is drawn behind it) */
+		const applyScoreColors = (instance) => {
+			darkScore.value = isDarkTheme()
+			instance.EngravingRules.applyDefaultColorMusic(darkScore.value ? themeTextColor() : '#000000')
+			instance.EngravingRules.PageBackgroundColor = undefined
+		}
+
+		/** Whether the score has lyrics and chord symbols: the View menu offers only what is there */
+		const detectTextLayers = () => {
+			let lyrics = false
+			let chords = false
+			for (const measure of osmd.value?.Sheet?.SourceMeasures ?? []) {
+				for (const container of measure.VerticalSourceStaffEntryContainers ?? []) {
+					for (const entry of container.StaffEntries ?? []) {
+						if (!entry) continue
+						if (entry.ChordContainers?.length) chords = true
+						for (const voiceEntry of entry.VoiceEntries ?? []) {
+							const le = voiceEntry.LyricsEntries
+							const count = typeof le?.size === 'function' ? le.size() : (le?.size ?? le?.length ?? 0)
+							if (count > 0) lyrics = true
+						}
+					}
+				}
+				if (lyrics && chords) break
+			}
+			hasLyrics.value = lyrics
+			hasChords.value = chords
+		}
+
+		const setShowLyrics = async (value) => {
+			showLyrics.value = value
+			try { localStorage.setItem('scores_show_lyrics', value ? '1' : '0') } catch (e) {}
+			if (!osmd.value) return
+			osmd.value.EngravingRules.RenderLyrics = value
+			// lyrics and chord symbols are laid out when the drawing is built, not at each render
+			osmd.value.updateGraphic()
+			await rerender()
+		}
+
+		const setShowChords = async (value) => {
+			showChords.value = value
+			try { localStorage.setItem('scores_show_chords', value ? '1' : '0') } catch (e) {}
+			if (!osmd.value) return
+			osmd.value.EngravingRules.RenderChordSymbols = value
+			// lyrics and chord symbols are laid out when the drawing is built, not at each render
+			osmd.value.updateGraphic()
+			await rerender()
+		}
+
+		// the system's colour scheme changed (Nextcloud's default theme follows it)
+		const colorScheme = window.matchMedia?.('(prefers-color-scheme: dark)')
+		const onColorSchemeChange = () => {
+			// Nextcloud updates its CSS variables first
+			setTimeout(async () => {
+				if (!osmd.value || isDarkTheme() === darkScore.value) return
+				applyScoreColors(osmd.value)
+				await rerender()
+			}, 100)
+		}
+
 		const rerender = async () => {
 			if (!osmd.value) return
 			// a render blocks the page for a moment: pause the audio around it and go on from the
@@ -1285,6 +1409,7 @@ export default {
 			document.addEventListener('fullscreenchange', handleFullscreenChange)
 			document.addEventListener('webkitfullscreenchange', handleFullscreenChange)
 			document.addEventListener('visibilitychange', handleVisibilityChange)
+			colorScheme?.addEventListener?.('change', onColorSchemeChange)
 		})
 
 		onBeforeUnmount(() => {
@@ -1293,10 +1418,18 @@ export default {
 			document.removeEventListener('fullscreenchange', handleFullscreenChange)
 			document.removeEventListener('webkitfullscreenchange', handleFullscreenChange)
 			document.removeEventListener('visibilitychange', handleVisibilityChange)
+			colorScheme?.removeEventListener?.('change', onColorSchemeChange)
 		})
 
 		return {
 			osmdContainer,
+			darkScore,
+			hasLyrics,
+			hasChords,
+			showLyrics,
+			showChords,
+			setShowLyrics,
+			setShowChords,
 			loading,
 			isLoaded,
 			isPlaying,
@@ -1645,6 +1778,11 @@ export default {
 	background-color: #fff;
 	border: 1px solid var(--color-border);
 	border-radius: var(--border-radius-large);
+}
+
+/* dark theme: the score is drawn in the theme's text colour on its background */
+.osmd-container--dark {
+	background-color: var(--color-main-background);
 }
 
 .loading-spinner {

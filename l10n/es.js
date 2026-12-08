@@ -115,6 +115,15 @@ OC.L10N.register(
     "Click the last measure of the section" : "Haz clic en el último compás de la sección",
     "Section: measure {number}" : "Sección: compás {number}",
     "Section: measures {first}–{last}" : "Sección: compases {first}–{last}",
-    "Click a measure in the score to start playing from there. To practise one passage, press the Section button, then click its first and last measure: the passage is highlighted and repeated until you stop. Press Escape or the button again to clear it." : "Haz clic en un compás de la partitura para empezar a tocar desde ahí. Para practicar un pasaje, pulsa el botón Sección y haz clic en su primer y último compás: el pasaje se resalta y se repite hasta que lo detengas. Pulsa Escape o de nuevo el botón para quitarlo."
+    "Click a measure in the score to start playing from there. To practise one passage, press the Section button, then click its first and last measure: the passage is highlighted and repeated until you stop. Press Escape or the button again to clear it." : "Haz clic en un compás de la partitura para empezar a tocar desde ahí. Para practicar un pasaje, pulsa el botón Sección y haz clic en su primer y último compás: el pasaje se resalta y se repite hasta que lo detengas. Pulsa Escape o de nuevo el botón para quitarlo.",
+    "Show only favorites" : "Mostrar solo favoritos",
+    "Show all scores" : "Mostrar todas las partituras",
+    "Add to favorites" : "Añadir a favoritos",
+    "Remove from favorites" : "Quitar de favoritos",
+    "Mark a score as a favorite with the star button next to its name. The star beside the search box then shows only your favorites; press it again to show everything." : "Marca una partitura como favorita con el botón de estrella junto a su nombre. La estrella junto al cuadro de búsqueda muestra entonces solo tus favoritos; púlsala de nuevo para mostrar todo.",
+    "Text in the score" : "Texto en la partitura",
+    "Lyrics" : "Letra",
+    "Chord symbols" : "Cifrados de acordes",
+    "With a dark Nextcloud theme the score is drawn in light colours on a dark background. When a score has lyrics or chord symbols, the A button on the right of the playback bar shows or hides them." : "Con un tema oscuro de Nextcloud, la partitura se dibuja en colores claros sobre fondo oscuro. Si una partitura tiene letra o cifrados de acordes, el botón A a la derecha de la barra de reproducción los muestra u oculta."
 },
 "nplurals=2; plural=(n != 1);");

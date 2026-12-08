@@ -4,6 +4,16 @@
 			<!-- Search box in header with counter -->
 			<template #search>
 				<div class="search-box-wrapper">
+					<NcButton type="tertiary"
+						:aria-label="favoritesOnly ? t('scores', 'Show all scores') : t('scores', 'Show only favorites')"
+						:title="favoritesOnly ? t('scores', 'Show all scores') : t('scores', 'Show only favorites')"
+						:class="['favorites-filter-btn', { 'is-active': favoritesOnly }]"
+						@click="toggleFavoritesFilter">
+						<template #icon>
+							<Star v-if="favoritesOnly" :size="20" />
+							<StarOutline v-else :size="20" />
+						</template>
+					</NcButton>
 					<NcTextField
 						v-model="searchQuery"
 						:label="t('scores', 'Search scores')"
@@ -61,7 +71,17 @@
 									:title="file.name"
 									@click.stop="loadFile(file.id)">
 									<template #icon>
-										<MusicNote :size="20" :class="{ 'musescore-icon': isMuseScoreFile(file.name) }" />
+										<MusicNote :size="20" :class="{ 'musescore-icon': isMuseScoreFile(file.name), 'is-favorite': isFavorite(file.id) }" />
+									</template>
+									<template #actions>
+										<NcActionButton :aria-label="isFavorite(file.id) ? t('scores', 'Remove from favorites') : t('scores', 'Add to favorites')"
+											@click="toggleFavorite(file.id)">
+											<template #icon>
+												<Star v-if="isFavorite(file.id)" :size="20" />
+												<StarOutline v-else :size="20" />
+											</template>
+											{{ isFavorite(file.id) ? t('scores', 'Remove from favorites') : t('scores', 'Add to favorites') }}
+										</NcActionButton>
 									</template>
 								</NcAppNavigationItem>
 							
@@ -77,7 +97,17 @@
 							class="file-item"
 							@click="loadFile(file.id)">
 							<template #icon>
-								<MusicNote :size="20" :class="{ 'musescore-icon': isMuseScoreFile(file.name) }" />
+								<MusicNote :size="20" :class="{ 'musescore-icon': isMuseScoreFile(file.name), 'is-favorite': isFavorite(file.id) }" />
+							</template>
+							<template #actions>
+								<NcActionButton :aria-label="isFavorite(file.id) ? t('scores', 'Remove from favorites') : t('scores', 'Add to favorites')"
+									@click="toggleFavorite(file.id)">
+									<template #icon>
+										<Star v-if="isFavorite(file.id)" :size="20" />
+										<StarOutline v-else :size="20" />
+									</template>
+									{{ isFavorite(file.id) ? t('scores', 'Remove from favorites') : t('scores', 'Add to favorites') }}
+								</NcActionButton>
 							</template>
 						</NcAppNavigationItem>
 					</ul>
@@ -321,6 +351,10 @@
 							<h4>{{ t('scores', 'Navigation and Viewing') }}</h4>
 							<p>{{ t('scores', 'Use the arrow keys to move through your score: left and right jump between measures, up and down zoom in and out. The zoom and full screen buttons are on the right of the playback bar.') }}</p>
 
+							<p>{{ t('scores', 'Mark a score as a favorite with the star button next to its name. The star beside the search box then shows only your favorites; press it again to show everything.') }}</p>
+
+							<p>{{ t('scores', 'With a dark Nextcloud theme the score is drawn in light colours on a dark background. When a score has lyrics or chord symbols, the A button on the right of the playback bar shows or hides them.') }}</p>
+
 							<h4>{{ t('scores', 'Organizing Your Music') }}</h4>
 							<p>{{ t('scores', 'The sidebar search box lets you quickly find any score by name. Just start typing and the list will filter in real-time. To add new scores to your library, use the Nextcloud Files app to upload MusicXML or MuseScore files. The app automatically detects and adds them to your library. You can organize your scores into folders and they will appear in the sidebar organized by those folders.') }}</p>
 
@@ -399,8 +433,11 @@ import NcModal from '@nextcloud/vue/components/NcModal'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
+import NcActionButton from '@nextcloud/vue/components/NcActionButton'
 
 import Magnify from 'vue-material-design-icons/Magnify.vue'
+import Star from 'vue-material-design-icons/Star.vue'
+import StarOutline from 'vue-material-design-icons/StarOutline.vue'
 import Cog from 'vue-material-design-icons/Cog.vue'
 import FolderIcon from 'vue-material-design-icons/Folder.vue'
 import MusicNote from 'vue-material-design-icons/MusicNote.vue'
@@ -422,7 +459,10 @@ export default {
 		NcLoadingIcon,
 		NcButton,
 		NcTextField,
+		NcActionButton,
 		Magnify,
+		Star,
+		StarOutline,
 		Cog,
 		FolderIcon,
 		MusicNote,
@@ -436,6 +476,8 @@ export default {
 		const currentFile = ref(null)
 		const loading = ref(false)
 		const searchQuery = ref('')
+		const favorites = ref(new Set())
+		const favoritesOnly = ref(false)
 		const isPlaying = ref(false)
 		const isPublicShare = ref(false)
 		const showWelcomeScreen = ref(false)
@@ -493,29 +535,64 @@ export default {
 			}
 		}
 
-		const filterFiles = () => {
-			const query = searchQuery.value.toLowerCase().trim()
-			if (!query) {
-				filteredFolders.value = folderStructure.value.folders
-				filteredFiles.value = folderStructure.value.files
-			} else {
-				// Filter folders and files recursively
-				filteredFolders.value = filterFoldersRecursive(folderStructure.value.folders, query)
-				filteredFiles.value = folderStructure.value.files.filter(file =>
-					file.name.toLowerCase().includes(query)
-				)
+		const isFavorite = (fileId) => favorites.value.has(Number(fileId))
+
+		const persistFavorites = async () => {
+			try {
+				await axios.post(generateUrl('/apps/scores/api/favorites'), {
+					favorites: Array.from(favorites.value),
+				})
+			} catch (error) {
+				console.error('Failed to save favorites', error)
 			}
 		}
 
-		const filterFoldersRecursive = (folders, query) => {
+		const toggleFavorite = (fileId) => {
+			const id = Number(fileId)
+			const next = new Set(favorites.value)
+			if (next.has(id)) {
+				next.delete(id)
+			} else {
+				next.add(id)
+			}
+			favorites.value = next
+			persistFavorites()
+			filterFiles()
+		}
+
+		const toggleFavoritesFilter = () => {
+			favoritesOnly.value = !favoritesOnly.value
+			filterFiles()
+		}
+
+		const loadFavorites = async () => {
+			try {
+				const response = await axios.get(generateUrl('/apps/scores/api/favorites'))
+				const ids = (response.data && response.data.favorites) || []
+				favorites.value = new Set(ids.map(Number))
+			} catch (error) {
+				console.error('Failed to load favorites', error)
+			}
+		}
+
+		const filterFiles = () => {
+			const query = searchQuery.value.toLowerCase().trim()
+			const favOk = (file) => !favoritesOnly.value || favorites.value.has(Number(file.id))
+			filteredFolders.value = filterFoldersRecursive(folderStructure.value.folders, query, favOk)
+			filteredFiles.value = folderStructure.value.files.filter(file =>
+				(!query || file.name.toLowerCase().includes(query)) && favOk(file)
+			)
+		}
+
+		const filterFoldersRecursive = (folders, query, favOk = () => true) => {
 			return folders.map(folder => {
-				const filteredSubfolders = filterFoldersRecursive(folder.folders || [], query)
+				const filteredSubfolders = filterFoldersRecursive(folder.folders || [], query, favOk)
 				const filteredFiles = folder.files.filter(file =>
-					file.name.toLowerCase().includes(query)
+					(!query || file.name.toLowerCase().includes(query)) && favOk(file)
 				)
 
 				// Include folder if it has matching files or subfolders
-				if (filteredFiles.length > 0 || filteredSubfolders.length > 0 || folder.name.toLowerCase().includes(query)) {
+				if (filteredFiles.length > 0 || filteredSubfolders.length > 0) {
 					return {
 						...folder,
 						folders: filteredSubfolders,
@@ -840,6 +917,7 @@ export default {
 				if (isAdmin.value) {
 					await loadScoresFolder()
 				}
+				await loadFavorites()
 				await loadFiles()
 				const id = fileIdFromHash()
 				if (id) await loadFile(id, { fromHistory: true })
@@ -860,6 +938,10 @@ export default {
 			currentFile,
 			loading,
 			searchQuery,
+			favoritesOnly,
+			isFavorite,
+			toggleFavorite,
+			toggleFavoritesFilter,
 			isPlaying,
 			isPublicShare,
 			showWelcomeScreen,
@@ -929,8 +1011,20 @@ export default {
 /* Search box wrapper - with right padding to leave space for counter */
 .search-box-wrapper {
 	position: relative;
+	display: flex;
+	align-items: center;
+	gap: 2px;
 	width: 100%;
 	padding: 0 8px;
+}
+
+.search-box-wrapper .app-navigation-search {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.favorites-filter-btn {
+	flex: 0 0 auto;
 }
 
 /* Counter overlay - centered in the space between search box and hamburger menu */
@@ -2582,4 +2676,14 @@ li.file-in-folder [class*="entry"] {
 .musescore-icon {
 	color: var(--color-primary-element) !important;
 }
+
+.favorites-filter-btn.is-active :deep(.material-design-icon) {
+	color: var(--color-warning, #e9a845);
+}
+
+.material-design-icon.is-favorite,
+:deep(.material-design-icon.is-favorite) {
+	color: var(--color-warning, #e9a845);
+}
+
 </style>

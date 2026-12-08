@@ -25,6 +25,10 @@ return [
         ['name' => 'api#convertMuseScore', 'url' => '/api/convert/{fileId}', 'verb' => 'GET'],
         ['name' => 'api#listFiles', 'url' => '/api/files', 'verb' => 'GET'],
 
+        // Per-user favorites (list of file ids)
+        ['name' => 'api#getFavorites', 'url' => '/api/favorites', 'verb' => 'GET'],
+        ['name' => 'api#setFavorites', 'url' => '/api/favorites', 'verb' => 'POST'],
+
         // Sharing API - create and access public shares
         ['name' => 'api#createShare', 'url' => '/api/share/{fileId}', 'verb' => 'POST'],
         ['name' => 'public#showShare', 'url' => '/s/{token}', 'verb' => 'GET'],

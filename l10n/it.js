@@ -115,6 +115,15 @@ OC.L10N.register(
     "Click the last measure of the section" : "Clicca sull'ultima battuta della sezione",
     "Section: measure {number}" : "Sezione: battuta {number}",
     "Section: measures {first}–{last}" : "Sezione: battute {first}–{last}",
-    "Click a measure in the score to start playing from there. To practise one passage, press the Section button, then click its first and last measure: the passage is highlighted and repeated until you stop. Press Escape or the button again to clear it." : "Clicca su una battuta dello spartito per far partire la riproduzione da lì. Per esercitarti su un passaggio, premi il pulsante Sezione e clicca sulla prima e sull'ultima battuta: il passaggio viene evidenziato e ripetuto finché non ti fermi. Premi Esc o di nuovo il pulsante per annullarlo."
+    "Click a measure in the score to start playing from there. To practise one passage, press the Section button, then click its first and last measure: the passage is highlighted and repeated until you stop. Press Escape or the button again to clear it." : "Clicca su una battuta dello spartito per far partire la riproduzione da lì. Per esercitarti su un passaggio, premi il pulsante Sezione e clicca sulla prima e sull'ultima battuta: il passaggio viene evidenziato e ripetuto finché non ti fermi. Premi Esc o di nuovo il pulsante per annullarlo.",
+    "Show only favorites" : "Mostra solo i preferiti",
+    "Show all scores" : "Mostra tutti gli spartiti",
+    "Add to favorites" : "Aggiungi ai preferiti",
+    "Remove from favorites" : "Rimuovi dai preferiti",
+    "Mark a score as a favorite with the star button next to its name. The star beside the search box then shows only your favorites; press it again to show everything." : "Segna uno spartito come preferito con il pulsante a stella accanto al suo nome. La stella accanto alla ricerca mostra allora solo i tuoi preferiti; premila di nuovo per mostrare tutto.",
+    "Text in the score" : "Testo nello spartito",
+    "Lyrics" : "Testo",
+    "Chord symbols" : "Sigle degli accordi",
+    "With a dark Nextcloud theme the score is drawn in light colours on a dark background. When a score has lyrics or chord symbols, the A button on the right of the playback bar shows or hides them." : "Con un tema scuro di Nextcloud lo spartito è disegnato in colori chiari su sfondo scuro. Se uno spartito ha il testo o le sigle degli accordi, il pulsante A a destra della barra di riproduzione li mostra o li nasconde."
 },
 "nplurals=2; plural=(n != 1);");
