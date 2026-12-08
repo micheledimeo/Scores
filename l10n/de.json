@@ -106,7 +106,15 @@
         "Use the eye button after Mute to hide a part from the page or to show it again: the score is laid out again at once, also while playing. Solo and Mute change only what you hear. If every part is hidden, the whole score is shown.": "Mit dem Augen-Symbol nach Stumm blendest du eine Stimme auf der Seite aus oder wieder ein: Die Partitur wird sofort neu gesetzt, auch während der Wiedergabe. Solo und Stumm ändern nur, was du hörst. Sind alle Stimmen ausgeblendet, wird die ganze Partitur gezeigt.",
         "Show in the score: {part}": "In der Partitur zeigen: {part}",
         "Hide this part from the score": "Diese Stimme in der Partitur ausblenden",
-        "Show this part in the score": "Diese Stimme in der Partitur zeigen"
+        "Show this part in the score": "Diese Stimme in der Partitur zeigen",
+        "Section": "Abschnitt",
+        "Repeat a section": "Abschnitt wiederholen",
+        "Clear the section": "Abschnitt aufheben",
+        "Click the first measure of the section": "Klicke auf den ersten Takt des Abschnitts",
+        "Click the last measure of the section": "Klicke auf den letzten Takt des Abschnitts",
+        "Section: measure {number}": "Abschnitt: Takt {number}",
+        "Section: measures {first}–{last}": "Abschnitt: Takte {first}–{last}",
+        "Click a measure in the score to start playing from there. To practise one passage, press the Section button, then click its first and last measure: the passage is highlighted and repeated until you stop. Press Escape or the button again to clear it.": "Klicke auf einen Takt in der Partitur, um dort mit dem Abspielen zu beginnen. Um eine Passage zu üben, drücke die Abschnitt-Taste und klicke auf ihren ersten und letzten Takt: Die Passage wird hervorgehoben und wiederholt, bis du stoppst. Drücke Escape oder erneut die Taste, um sie aufzuheben."
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }

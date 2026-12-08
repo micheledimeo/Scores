@@ -107,6 +107,14 @@ OC.L10N.register(
     "Use the eye button after Mute to hide a part from the page or to show it again: the score is laid out again at once, also while playing. Solo and Mute change only what you hear. If every part is hidden, the whole score is shown." : "Utilisez le bouton en forme d'œil, après Muet, pour masquer une partie de la page ou l'afficher à nouveau : la partition est remise en page aussitôt, même pendant la lecture. Solo et Muet ne changent que ce que vous entendez. Si toutes les parties sont masquées, la partition entière est affichée.",
     "Show in the score: {part}" : "Afficher dans la partition : {part}",
     "Hide this part from the score" : "Masquer cette partie de la partition",
-    "Show this part in the score" : "Afficher cette partie dans la partition"
+    "Show this part in the score" : "Afficher cette partie dans la partition",
+    "Section" : "Section",
+    "Repeat a section" : "Répéter une section",
+    "Clear the section" : "Annuler la section",
+    "Click the first measure of the section" : "Cliquez sur la première mesure de la section",
+    "Click the last measure of the section" : "Cliquez sur la dernière mesure de la section",
+    "Section: measure {number}" : "Section : mesure {number}",
+    "Section: measures {first}–{last}" : "Section : mesures {first}–{last}",
+    "Click a measure in the score to start playing from there. To practise one passage, press the Section button, then click its first and last measure: the passage is highlighted and repeated until you stop. Press Escape or the button again to clear it." : "Cliquez sur une mesure de la partition pour lancer la lecture à partir de là. Pour travailler un passage, appuyez sur le bouton Section puis cliquez sur sa première et sa dernière mesure : le passage est surligné et répété jusqu'à ce que vous arrêtiez. Appuyez sur Échap ou de nouveau sur le bouton pour l'annuler."
 },
 "nplurals=2; plural=(n > 1);");

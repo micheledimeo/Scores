@@ -106,7 +106,15 @@
         "Use the eye button after Mute to hide a part from the page or to show it again: the score is laid out again at once, also while playing. Solo and Mute change only what you hear. If every part is hidden, the whole score is shown.": "Gebruik de oogknop na Dempen om een partij op de pagina te verbergen of weer te tonen: de partituur wordt meteen opnieuw opgemaakt, ook tijdens het afspelen. Solo en Dempen veranderen alleen wat je hoort. Zijn alle partijen verborgen, dan wordt de hele partituur getoond.",
         "Show in the score: {part}": "Tonen in de partituur: {part}",
         "Hide this part from the score": "Deze partij in de partituur verbergen",
-        "Show this part in the score": "Deze partij in de partituur tonen"
+        "Show this part in the score": "Deze partij in de partituur tonen",
+        "Section": "Sectie",
+        "Repeat a section": "Een sectie herhalen",
+        "Clear the section": "Sectie wissen",
+        "Click the first measure of the section": "Klik op de eerste maat van de sectie",
+        "Click the last measure of the section": "Klik op de laatste maat van de sectie",
+        "Section: measure {number}": "Sectie: maat {number}",
+        "Section: measures {first}–{last}": "Sectie: maten {first}–{last}",
+        "Click a measure in the score to start playing from there. To practise one passage, press the Section button, then click its first and last measure: the passage is highlighted and repeated until you stop. Press Escape or the button again to clear it.": "Klik op een maat in de partituur om vanaf daar te spelen. Om een passage te oefenen, druk je op de knop Sectie en klik je op de eerste en de laatste maat: de passage wordt gemarkeerd en herhaald tot je stopt. Druk op Esc of nogmaals op de knop om het te wissen."
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }

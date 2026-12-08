@@ -106,7 +106,15 @@
         "Use the eye button after Mute to hide a part from the page or to show it again: the score is laid out again at once, also while playing. Solo and Mute change only what you hear. If every part is hidden, the whole score is shown.": "Usa il pulsante a forma di occhio, dopo Muto, per nascondere una parte dalla pagina o per mostrarla di nuovo: lo spartito si ricompone subito, anche durante l'esecuzione. Solo e Muto cambiano solo quello che senti. Se tutte le parti sono nascoste, si vede lo spartito completo.",
         "Show in the score: {part}": "Mostra nello spartito: {part}",
         "Hide this part from the score": "Nascondi questa parte dallo spartito",
-        "Show this part in the score": "Mostra questa parte nello spartito"
+        "Show this part in the score": "Mostra questa parte nello spartito",
+        "Section": "Sezione",
+        "Repeat a section": "Ripeti una sezione",
+        "Clear the section": "Annulla la sezione",
+        "Click the first measure of the section": "Clicca sulla prima battuta della sezione",
+        "Click the last measure of the section": "Clicca sull'ultima battuta della sezione",
+        "Section: measure {number}": "Sezione: battuta {number}",
+        "Section: measures {first}–{last}": "Sezione: battute {first}–{last}",
+        "Click a measure in the score to start playing from there. To practise one passage, press the Section button, then click its first and last measure: the passage is highlighted and repeated until you stop. Press Escape or the button again to clear it.": "Clicca su una battuta dello spartito per far partire la riproduzione da lì. Per esercitarti su un passaggio, premi il pulsante Sezione e clicca sulla prima e sull'ultima battuta: il passaggio viene evidenziato e ripetuto finché non ti fermi. Premi Esc o di nuovo il pulsante per annullarlo."
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }

@@ -62,6 +62,18 @@
 					</template>
 				</NcButton>
 				<NcButton
+					:variant="selectingSection || hasSection ? 'secondary' : 'tertiary'"
+					:class="{ 'is-on': selectingSection || hasSection }"
+					:disabled="!isLoaded || isInitializing"
+					:aria-label="t('scores', 'Section')"
+					:aria-pressed="selectingSection || hasSection ? 'true' : 'false'"
+					:title="selectingSection || hasSection ? t('scores', 'Clear the section') : t('scores', 'Repeat a section')"
+					@click="toggleSection">
+					<template #icon>
+						<Selection :size="20" />
+					</template>
+				</NcButton>
+				<NcButton
 					:variant="showMixer ? 'secondary' : 'tertiary'"
 					:class="{ 'is-on': showMixer }"
 					:disabled="!isLoaded || isInitializing || mixerChannels.length === 0"
@@ -99,6 +111,7 @@
 						<span class="position__measure-label">{{ t('scores', 'Measure') }}</span>
 						{{ currentMeasure + 1 }}/{{ totalMeasures }}
 					</span>
+					<span v-if="sectionHint" class="position__section" aria-live="polite">{{ sectionHint }}</span>
 				</div>
 			</div>
 
@@ -235,7 +248,8 @@
 			<div
 				v-if="!loading"
 				ref="osmdContainer"
-				class="osmd-container" />
+				class="osmd-container"
+				@click="onScoreClick" />
 		</div>
 
 		<!-- Welcome Screen with Quick Tips - shown AFTER loading -->
@@ -332,6 +346,7 @@ import EyeOff from 'vue-material-design-icons/EyeOff.vue'
 import VolumeHigh from 'vue-material-design-icons/VolumeHigh.vue'
 import Keyboard from 'vue-material-design-icons/Keyboard.vue'
 import PlayCircleOutline from 'vue-material-design-icons/PlayCircleOutline.vue'
+import Selection from 'vue-material-design-icons/Selection.vue'
 
 /** Mixer channel states, cycled Play -> Solo -> Mute -> Play */
 const InstrumentState = { PLAY: 'play', SOLO: 'solo', MUTE: 'mute' }
@@ -381,6 +396,7 @@ export default {
 		VolumeHigh,
 		Keyboard,
 		PlayCircleOutline,
+		Selection,
 	},
 	props: {
 		fileContent: {
@@ -432,6 +448,12 @@ export default {
 		const totalDuration = ref(0)
 		const progressPercent = ref(0)
 		const loopEnabled = ref(false)
+		// a section of the score to repeat (measure indexes, inclusive); `sectionPending` is the first measure while choosing
+		const sectionStart = ref(null)
+		const sectionEnd = ref(null)
+		const selectingSection = ref(false)
+		const sectionPending = ref(null)
+		const hasSection = computed(() => sectionStart.value !== null)
 		const showWelcome = ref(false)
 		const currentMeasure = ref(0)
 		const totalMeasures = ref(0)
@@ -552,6 +574,8 @@ export default {
 					instance.EngravingRules.SheetComposerHeight = 1.6
 				}
 				osmd.value = markRaw(instance)
+				// for the tests (Playwright reads the layout from here)
+				osmdContainer.value.__osmd = instance
 
 				let xmlContent
 				if (isMuseScoreFile(props.fileName)) {
@@ -570,6 +594,7 @@ export default {
 				osmd.value.zoom = zoomLevel.value
 				osmd.value.render()
 				osmd.value.cursor?.show()
+				watchScoreDrawing()
 
 				totalMeasures.value = osmd.value.Sheet?.SourceMeasures?.length ?? 0
 				if (localStorage.getItem('musicxmlviewer_welcome_shown') === 'true') {
@@ -632,6 +657,7 @@ export default {
 					onEnd: handleEnd,
 				})
 				player.setVolume(volume.value / 100)
+				applySection()
 
 				mixerChannels.value = timeline.parts
 					.filter(part => part.notes.size > 0)
@@ -766,6 +792,11 @@ export default {
 			}
 			try {
 				await (unlocking ?? unlockAudio())
+				const range = loopEnabled.value ? sectionRange() : null
+				if (range && (player.position < range.startIndex || player.position >= range.endIndex)) {
+					player.position = range.startIndex
+					handleStep(range.startIndex)
+				}
 				await player.play()
 				isPlaying.value = true
 				startProgressTracking()
@@ -798,6 +829,7 @@ export default {
 
 		const toggleLoop = () => {
 			loopEnabled.value = !loopEnabled.value
+			applySection()
 		}
 
 		const toggleMixer = () => {
@@ -928,6 +960,192 @@ export default {
 			updateProgress()
 		}
 
+		/* ------------------------------------------------ click on a measure · section ------ */
+
+		/**
+		 * Box of every measure on the page, in the score SVG's own units (its viewBox: one staff space = 10,
+		 * the zoom only scales the whole SVG): all visible staves of the system
+		 */
+		const measureBoxes = () => {
+			const list = osmd.value?.GraphicSheet?.MeasureList
+			if (!list) return []
+			const unit = 10
+			return list.map(staves => {
+				let x0 = Infinity
+				let x1 = -Infinity
+				let y0 = Infinity
+				let y1 = -Infinity
+				for (const gm of staves) {
+					if (!gm || gm.ParentStaff?.ParentInstrument?.Visible === false) continue
+					const box = gm.PositionAndShape
+					if (!box) continue
+					x0 = Math.min(x0, box.AbsolutePosition.x * unit)
+					x1 = Math.max(x1, (box.AbsolutePosition.x + box.Size.width) * unit)
+					// vertically the staff lines, not the measure's extent (a high or low note would stretch it)
+					const line = gm.ParentStaffLine?.PositionAndShape ?? box
+					y0 = Math.min(y0, line.AbsolutePosition.y * unit)
+					y1 = Math.max(y1, (line.AbsolutePosition.y + (gm.ParentStaffLine ? 4 : line.Size.height)) * unit)
+				}
+				return x0 < x1 ? { x: x0, y: y0, width: x1 - x0, height: y1 - y0 } : null
+			})
+		}
+
+		/** The measure under a click (index in the score), or -1 */
+		const measureAtPoint = (clientX, clientY) => {
+			const svg = osmdContainer.value?.querySelector('svg')
+			if (!svg) return -1
+			const rect = svg.getBoundingClientRect()
+			// screen pixels -> SVG units
+			const scale = svg.viewBox?.baseVal?.width ? svg.viewBox.baseVal.width / rect.width : 1
+			const x = (clientX - rect.left) * scale
+			const y = (clientY - rect.top) * scale
+			const boxes = measureBoxes()
+			// a little vertical margin: the gap between two staves of a system counts too
+			const margin = 6
+			return boxes.findIndex(b => b && x >= b.x && x <= b.x + b.width && y >= b.y - margin && y <= b.y + b.height + margin)
+		}
+
+		/** Steps of the section in timeline order (first pass): { startIndex, endIndex (exclusive), start, end (score seconds) } */
+		const sectionRange = () => {
+			if (!timeline || sectionStart.value === null || sectionPending.value !== null) return null
+			const first = Math.min(sectionStart.value, sectionEnd.value)
+			const last = Math.max(sectionStart.value, sectionEnd.value)
+			const steps = timeline.steps
+			const inside = (i) => steps[i].measureIndex >= first && steps[i].measureIndex <= last
+			const startIndex = steps.findIndex((s, i) => inside(i))
+			if (startIndex < 0) return null
+			let j = startIndex
+			while (j + 1 < steps.length && inside(j + 1) && steps[j + 1].measureIndex >= steps[j].measureIndex) j++
+			const endIndex = j + 1
+			return {
+				startIndex,
+				endIndex,
+				start: steps[startIndex].time,
+				end: steps[endIndex]?.time ?? timeline.duration,
+			}
+		}
+
+		/** The player repeats the section while Loop is on */
+		const applySection = () => {
+			if (!player) return
+			const range = loopEnabled.value ? sectionRange() : null
+			player.setLoop(range)
+		}
+
+		/** Highlight of the section on the page: rectangles in the score's SVG, under the notes */
+		const drawSection = () => {
+			const svg = osmdContainer.value?.querySelector('svg')
+			if (!svg) return
+			svg.querySelector('g.scores-section')?.remove()
+			if (sectionStart.value === null || !osmd.value) return
+			const boxes = measureBoxes()
+			const first = Math.min(sectionStart.value, sectionEnd.value)
+			const last = Math.max(sectionStart.value, sectionEnd.value)
+			const layer = document.createElementNS('http://www.w3.org/2000/svg', 'g')
+			layer.setAttribute('class', 'scores-section')
+			layer.setAttribute('pointer-events', 'none')
+			for (let i = first; i <= last; i++) {
+				const b = boxes[i]
+				if (!b) continue
+				const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect')
+				const pad = 4
+				rect.setAttribute('x', String(b.x))
+				rect.setAttribute('y', String(b.y - pad))
+				rect.setAttribute('width', String(b.width))
+				rect.setAttribute('height', String(b.height + 2 * pad))
+				rect.setAttribute('fill', themePrimaryColor())
+				rect.setAttribute('fill-opacity', sectionPending.value !== null ? '0.28' : '0.16')
+				layer.appendChild(rect)
+			}
+			svg.insertBefore(layer, svg.firstChild)
+		}
+
+		let sectionObserver = null
+		let sectionDrawTimer = null
+		const watchScoreDrawing = () => {
+			// the page is drawn again (zoom, window size, parts shown): the highlight goes with it
+			if (sectionObserver || !osmdContainer.value) return
+			sectionObserver = new MutationObserver(() => {
+				clearTimeout(sectionDrawTimer)
+				sectionDrawTimer = setTimeout(drawSection, 50)
+			})
+			sectionObserver.observe(osmdContainer.value, { childList: true })
+		}
+
+		const clearSection = () => {
+			sectionStart.value = null
+			sectionEnd.value = null
+			sectionPending.value = null
+			selectingSection.value = false
+			applySection()
+			drawSection()
+		}
+
+		const setSection = async (a, b) => {
+			sectionStart.value = Math.min(a, b)
+			sectionEnd.value = Math.max(a, b)
+			sectionPending.value = null
+			selectingSection.value = false
+			// choosing a section means repeating it
+			loopEnabled.value = true
+			applySection()
+			drawSection()
+			const range = sectionRange()
+			if (range && player) {
+				await player.seek(range.startIndex)
+				handleStep(range.startIndex)
+				updateProgress()
+			}
+		}
+
+		const toggleSection = () => {
+			if (selectingSection.value || hasSection.value) clearSection()
+			else selectingSection.value = true
+		}
+
+		const sectionHint = computed(() => {
+			if (selectingSection.value) {
+				return sectionPending.value === null
+					? t('scores', 'Click the first measure of the section')
+					: t('scores', 'Click the last measure of the section')
+			}
+			if (sectionStart.value === null) return ''
+			return sectionStart.value === sectionEnd.value
+				? t('scores', 'Section: measure {number}', { number: sectionStart.value + 1 })
+				: t('scores', 'Section: measures {first}–{last}', { first: sectionStart.value + 1, last: sectionEnd.value + 1 })
+		})
+
+		let lastClickedMeasure = null
+		/** Click on the score: start from that measure; Shift+click or the Section button choose a section to repeat */
+		const onScoreClick = async (event) => {
+			if (!isLoaded.value || !osmd.value || event.button > 0) return
+			// a click that ended a text selection or a drag is not a choice
+			if (String(window.getSelection?.() ?? '').length > 0) return
+			const measure = measureAtPoint(event.clientX, event.clientY)
+			if (measure < 0) return
+			if (selectingSection.value) {
+				if (sectionPending.value === null) {
+					sectionPending.value = measure
+					sectionStart.value = measure
+					sectionEnd.value = measure
+					drawSection()
+				} else {
+					await setSection(sectionPending.value, measure)
+				}
+				return
+			}
+			if (event.shiftKey && lastClickedMeasure !== null) {
+				await setSection(lastClickedMeasure, measure)
+				return
+			}
+			lastClickedMeasure = measure
+			if (hasSection.value && (measure < Math.min(sectionStart.value, sectionEnd.value) || measure > Math.max(sectionStart.value, sectionEnd.value))) {
+				// outside the section: back to the whole score
+				clearSection()
+			}
+			await navigateToMeasure(measure)
+		}
+
 		const nextMeasure = () => navigateToMeasure(currentMeasure.value + 1)
 		const prevMeasure = () => navigateToMeasure(currentMeasure.value - 1)
 
@@ -1014,6 +1232,8 @@ export default {
 			} else if (e.key === 'ArrowRight') {
 				e.preventDefault()
 				nextMeasure()
+			} else if (e.key === 'Escape' && (selectingSection.value || hasSection.value)) {
+				clearSection()
 			} else if (e.key === 'l' || e.key === 'L') {
 				toggleLoop()
 			} else if (e.key === 'm' || e.key === 'M') {
@@ -1043,6 +1263,8 @@ export default {
 			isCleaningUp.value = true
 			clearTimeout(visibleTimer)
 			clearTimeout(zoomTimer)
+			clearTimeout(sectionDrawTimer)
+			sectionObserver?.disconnect()
 			stopProgressTracking()
 			player?.dispose()
 			player = null
@@ -1087,6 +1309,11 @@ export default {
 			totalDuration,
 			progressPercent,
 			loopEnabled,
+			hasSection,
+			selectingSection,
+			sectionHint,
+			toggleSection,
+			onScoreClick,
 			showWelcome,
 			currentMeasure,
 			totalMeasures,
@@ -1273,6 +1500,14 @@ export default {
 
 .position__measure {
 	color: var(--color-main-text);
+}
+
+.position__section {
+	color: var(--color-primary-element);
+	font-weight: 600;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
 }
 
 /* Tempo and volume */

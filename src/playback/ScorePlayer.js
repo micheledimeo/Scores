@@ -11,6 +11,8 @@
  * - One mixer channel per part (not per General MIDI program), with the part's own volume and pan;
  *   mute/solo act immediately, also on notes that are already sounding.
  * - The tempo can change while playing: the clock is re-anchored at the current position.
+ * - A section can be repeated without a gap (setLoop): when the look-ahead reaches the end of the
+ *   section, the clock is re-anchored at its start, so the next notes follow on the audio clock.
  */
 
 import { SampleLibrary } from './SampleLibrary.js'
@@ -103,6 +105,8 @@ export class ScorePlayer {
 		})
 
 		this.tempoFactor = 1
+		this.loop = null // { start, end } in score seconds, or null
+		this.anchors = [] // clock anchors, oldest first: the last one is the current (anchorScore, anchorContext)
 		this.position = 0 // timeline step where playback starts or was paused
 		this.stepIndex = 0
 		this.playing = false
@@ -162,7 +166,42 @@ export class ScorePlayer {
 
 	/** Score time (seconds at tempo factor 1) for an AudioContext time */
 	scoreTimeAt(contextTime) {
-		return this.anchorScore + (contextTime - this.anchorContext) * this.tempoFactor
+		const anchor = this.anchorAt(contextTime)
+		return anchor.score + (contextTime - anchor.context) * this.tempoFactor
+	}
+
+	/** The clock anchor valid at an AudioContext time (a repeated section re-anchors it ahead of time) */
+	anchorAt(contextTime) {
+		let anchor = this.anchors[0] ?? { score: this.anchorScore, context: this.anchorContext }
+		for (const candidate of this.anchors) {
+			if (candidate.context <= contextTime) anchor = candidate
+		}
+		return anchor
+	}
+
+	/** Score time being heard now: never before the start of the current stretch (output latency at the start) */
+	heardTime() {
+		const contextTime = this.context.currentTime - this.latency
+		return Math.max(this.anchorAt(contextTime).score, this.scoreTimeAt(contextTime))
+	}
+
+	/** Make (score, context) the current anchor of the clock */
+	setAnchor(score, context) {
+		this.anchorScore = score
+		this.anchorContext = context
+		const now = this.context.currentTime - 2
+		// keep one anchor from before now (the one in force) and everything after
+		const keep = this.anchors.findIndex(a => a.context > now)
+		this.anchors = (keep > 0 ? this.anchors.slice(keep - 1) : this.anchors).concat([{ score, context }])
+	}
+
+	/**
+	 * Repeat a section of the score without a gap, or stop repeating.
+	 *
+	 * @param {{start: number, end: number}|null} range score seconds (tempo factor 1)
+	 */
+	setLoop(range) {
+		this.loop = range && range.end > range.start ? { start: range.start, end: range.end } : null
 	}
 
 	contextTimeOf(scoreTime) {
@@ -172,7 +211,7 @@ export class ScorePlayer {
 	/** Current heard position in score seconds (tempo factor 1) */
 	get currentScoreTime() {
 		if (!this.playing) return this.timeline.steps[this.position]?.time ?? 0
-		return Math.max(this.anchorScore, this.scoreTimeAt(this.context.currentTime - this.latency))
+		return this.heardTime()
 	}
 
 	/**
@@ -185,8 +224,8 @@ export class ScorePlayer {
 		if (!steps.length) return
 		this.position = Math.min(Math.max(0, fromStep), steps.length - 1)
 		this.stepIndex = this.position
-		this.anchorScore = steps[this.position].time
-		this.anchorContext = this.context.currentTime + START_DELAY
+		this.anchors = []
+		this.setAnchor(steps[this.position].time, this.context.currentTime + START_DELAY)
 		this.eventIndex = lowerBound(this.timeline.events, this.anchorScore - 1e-6)
 		this.playing = true
 		this.schedule()
@@ -236,8 +275,8 @@ export class ScorePlayer {
 				this.voices.delete(voice)
 			}
 		}
-		this.anchorScore = scoreNow
-		this.anchorContext = now
+		this.anchors = []
+		this.setAnchor(scoreNow, now)
 		this.tempoFactor = factor
 		this.eventIndex = lowerBound(this.timeline.events, scoreNow + 1e-6)
 		this.schedule()
@@ -291,8 +330,17 @@ export class ScorePlayer {
 		if (!this.updatePosition()) return
 		const events = this.timeline.events
 		const horizon = this.context.currentTime + LOOKAHEAD
-		while (this.eventIndex < events.length) {
+		for (;;) {
 			const event = events[this.eventIndex]
+			if (this.loop && (!event || event.time >= this.loop.end - 1e-6)) {
+				// the end of the section: the clock continues from its start at that very moment
+				const wrapAt = this.contextTimeOf(this.loop.end)
+				if (wrapAt > horizon) break
+				this.setAnchor(this.loop.start, wrapAt)
+				this.eventIndex = lowerBound(events, this.loop.start - 1e-6)
+				continue
+			}
+			if (!event) break
 			const when = this.contextTimeOf(event.time)
 			if (when > horizon) break
 			this.startVoice(event, Math.max(when, this.context.currentTime))
@@ -315,15 +363,17 @@ export class ScorePlayer {
 	 */
 	updatePosition() {
 		if (!this.playing) return false
-		const heard = this.scoreTimeAt(this.context.currentTime - this.latency)
+		const heard = this.heardTime()
 		const steps = this.timeline.steps
 		let index = this.stepIndex
+		// the section started again: look for the step from the beginning
+		if (steps[index] && steps[index].time > heard + 1e-6) index = 0
 		while (index + 1 < steps.length && steps[index + 1].time <= heard + 1e-6) index++
 		if (index !== this.stepIndex) {
 			this.stepIndex = index
 			this.onStep(index)
 		}
-		if (heard >= this.timeline.duration + RELEASE_TAU * 4) {
+		if (!this.loop && heard >= this.timeline.duration + RELEASE_TAU * 4) {
 			this.halt()
 			this.position = 0
 			this.stepIndex = 0

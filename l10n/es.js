@@ -107,6 +107,14 @@ OC.L10N.register(
     "Use the eye button after Mute to hide a part from the page or to show it again: the score is laid out again at once, also while playing. Solo and Mute change only what you hear. If every part is hidden, the whole score is shown." : "Usa el botón del ojo, después de Silenciar, para ocultar una parte de la página o volver a mostrarla: la partitura se recompone al momento, también durante la reproducción. Solo y Silenciar cambian solo lo que oyes. Si todas las partes están ocultas, se muestra la partitura completa.",
     "Show in the score: {part}" : "Mostrar en la partitura: {part}",
     "Hide this part from the score" : "Ocultar esta parte de la partitura",
-    "Show this part in the score" : "Mostrar esta parte en la partitura"
+    "Show this part in the score" : "Mostrar esta parte en la partitura",
+    "Section" : "Sección",
+    "Repeat a section" : "Repetir una sección",
+    "Clear the section" : "Quitar la sección",
+    "Click the first measure of the section" : "Haz clic en el primer compás de la sección",
+    "Click the last measure of the section" : "Haz clic en el último compás de la sección",
+    "Section: measure {number}" : "Sección: compás {number}",
+    "Section: measures {first}–{last}" : "Sección: compases {first}–{last}",
+    "Click a measure in the score to start playing from there. To practise one passage, press the Section button, then click its first and last measure: the passage is highlighted and repeated until you stop. Press Escape or the button again to clear it." : "Haz clic en un compás de la partitura para empezar a tocar desde ahí. Para practicar un pasaje, pulsa el botón Sección y haz clic en su primer y último compás: el pasaje se resalta y se repite hasta que lo detengas. Pulsa Escape o de nuevo el botón para quitarlo."
 },
 "nplurals=2; plural=(n != 1);");
