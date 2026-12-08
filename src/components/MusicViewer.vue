@@ -683,9 +683,9 @@ export default {
 			const systemTop = box.top - viewer.getBoundingClientRect().top + viewer.scrollTop
 			if (lastSystemTop !== null && Math.abs(systemTop - lastSystemTop) < 2) return
 			lastSystemTop = systemTop
-			// room above the first staff for notes on three ledger lines: 3.5 staff spaces
+			// room above the first staff for notes on two ledger lines: 2.5 staff spaces
 			// (one OSMD unit = one staff space = 10 px at zoom 1) plus a small margin
-			const headroom = Math.round(35 * (osmd.value.zoom || 1)) + 8
+			const headroom = Math.round(25 * (osmd.value.zoom || 1)) + 8
 			const target = Math.max(0, systemTop - headroom)
 			if (Math.abs(viewer.scrollTop - target) > 2) viewer.scrollTo({ top: target, behavior: 'smooth' })
 		}

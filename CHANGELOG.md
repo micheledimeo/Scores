@@ -5,6 +5,10 @@ All notable changes to the Scores app will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.20.10
+
+- While playing, the space above the first staff leaves room for notes on two ledger lines (was three).
+
 ## 0.20.9
 
 - Mixer: an eye button after Mute hides or shows each part on the page; Solo and Mute no longer change what is shown. Described in the Help.
