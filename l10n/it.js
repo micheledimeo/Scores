@@ -121,9 +121,16 @@ OC.L10N.register(
     "Add to favorites" : "Aggiungi ai preferiti",
     "Remove from favorites" : "Rimuovi dai preferiti",
     "Mark a score as a favorite with the star button next to its name. The star beside the search box then shows only your favorites; press it again to show everything." : "Segna uno spartito come preferito con il pulsante a stella accanto al suo nome. La stella accanto alla ricerca mostra allora solo i tuoi preferiti; premila di nuovo per mostrare tutto.",
-    "Text in the score" : "Testo nello spartito",
     "Lyrics" : "Testo",
     "Chord symbols" : "Sigle degli accordi",
-    "With a dark Nextcloud theme the score is drawn in light colours on a dark background. When a score has lyrics or chord symbols, the A button on the right of the playback bar shows or hides them." : "Con un tema scuro di Nextcloud lo spartito è disegnato in colori chiari su sfondo scuro. Se uno spartito ha il testo o le sigle degli accordi, il pulsante A a destra della barra di riproduzione li mostra o li nasconde."
+    "View options" : "Opzioni di visualizzazione",
+    "Single line" : "Riga unica",
+    "Line breaks from the file" : "A capo come nel file",
+    "Transposition: none" : "Trasposizione: nessuna",
+    "Up a semitone" : "Su di un semitono",
+    "Down a semitone" : "Giù di un semitono",
+    "Original key" : "Tonalità originale",
+    "With a dark Nextcloud theme the score is drawn in light colours on a dark background. The eye button on the right of the playback bar opens the view options: the whole score on a single line that scrolls sideways, line breaks where the file has them, lyrics and chord symbols on or off, and transposition of the notation by semitones (what you hear does not change, useful to read a concert-pitch score on a B♭ or E♭ instrument)." : "Con un tema scuro di Nextcloud lo spartito è disegnato in colori chiari su sfondo scuro. Il pulsante a forma di occhio a destra della barra di riproduzione apre le opzioni di visualizzazione: tutto lo spartito su una riga unica che scorre di lato, a capo come nel file, testo e sigle degli accordi visibili o nascosti, e trasposizione della notazione per semitoni (il suono non cambia: utile per leggere uno spartito in suoni reali con uno strumento in Si♭ o Mi♭).",
+    "_Transposition: {value} semitone_::_Transposition: {value} semitones_" : ["Trasposizione: {value} semitono", "Trasposizione: {value} semitoni"]
 },
 "nplurals=2; plural=(n != 1);");

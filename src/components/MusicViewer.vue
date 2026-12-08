@@ -154,25 +154,48 @@
 
 			<div class="view" role="group" :aria-label="t('scores', 'View')">
 				<NcActions
-					v-if="isLoaded && (hasLyrics || hasChords)"
+					v-if="isLoaded"
 					variant="tertiary"
-					:aria-label="t('scores', 'Text in the score')"
-					:title="t('scores', 'Text in the score')">
+					:aria-label="t('scores', 'View options')"
+					:title="t('scores', 'View options')">
 					<template #icon>
-						<FormatTextVariant :size="20" />
+						<EyeSettingsOutline :size="20" />
 					</template>
-					<NcActionCheckbox
-						v-if="hasLyrics"
-						:model-value="showLyrics"
-						@update:model-value="setShowLyrics">
-						{{ t('scores', 'Lyrics') }}
+					<NcActionCheckbox :model-value="singleLine" @update:model-value="setSingleLine">
+						{{ t('scores', 'Single line') }}
 					</NcActionCheckbox>
-					<NcActionCheckbox
-						v-if="hasChords"
-						:model-value="showChords"
-						@update:model-value="setShowChords">
-						{{ t('scores', 'Chord symbols') }}
+					<NcActionCheckbox :model-value="breaksFromFile" @update:model-value="setBreaksFromFile">
+						{{ t('scores', 'Line breaks from the file') }}
 					</NcActionCheckbox>
+					<template v-if="hasLyrics || hasChords">
+						<NcActionSeparator />
+						<NcActionCheckbox v-if="hasLyrics" :model-value="showLyrics" @update:model-value="setShowLyrics">
+							{{ t('scores', 'Lyrics') }}
+						</NcActionCheckbox>
+						<NcActionCheckbox v-if="hasChords" :model-value="showChords" @update:model-value="setShowChords">
+							{{ t('scores', 'Chord symbols') }}
+						</NcActionCheckbox>
+					</template>
+					<NcActionSeparator />
+					<NcActionCaption :name="transposeLabel" />
+					<NcActionButton :disabled="transpose >= 12" @click="setTranspose(transpose + 1)">
+						<template #icon>
+							<ChevronUp :size="20" />
+						</template>
+						{{ t('scores', 'Up a semitone') }}
+					</NcActionButton>
+					<NcActionButton :disabled="transpose <= -12" @click="setTranspose(transpose - 1)">
+						<template #icon>
+							<ChevronDown :size="20" />
+						</template>
+						{{ t('scores', 'Down a semitone') }}
+					</NcActionButton>
+					<NcActionButton v-if="transpose !== 0" @click="setTranspose(0)">
+						<template #icon>
+							<Restore :size="20" />
+						</template>
+						{{ t('scores', 'Original key') }}
+					</NcActionButton>
 				</NcActions>
 				<NcButton
 					variant="tertiary"
@@ -270,7 +293,7 @@
 				v-if="!loading"
 				ref="osmdContainer"
 				class="osmd-container"
-				:class="{ 'osmd-container--dark': darkScore }"
+				:class="{ 'osmd-container--dark': darkScore, 'osmd-container--single-line': singleLine }"
 				@click="onScoreClick" />
 		</div>
 
@@ -339,14 +362,17 @@
  */
 import { ref, computed, onMounted, onBeforeUnmount, markRaw, watch, nextTick } from 'vue'
 import { showError } from '@nextcloud/dialogs/toast'
-import { translate as t } from '@nextcloud/l10n'
+import { translate as t, translatePlural as n } from '@nextcloud/l10n'
 
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import NcActions from '@nextcloud/vue/components/NcActions'
 import NcActionCheckbox from '@nextcloud/vue/components/NcActionCheckbox'
+import NcActionButton from '@nextcloud/vue/components/NcActionButton'
+import NcActionCaption from '@nextcloud/vue/components/NcActionCaption'
+import NcActionSeparator from '@nextcloud/vue/components/NcActionSeparator'
 
-import { OpenSheetMusicDisplay } from 'opensheetmusicdisplay'
+import { OpenSheetMusicDisplay, TransposeCalculator } from 'opensheetmusicdisplay'
 import { buildTimeline } from '../playback/Timeline.js'
 import { ScorePlayer } from '../playback/ScorePlayer.js'
 import { isMuseScoreFile, convertToMusicXML, convertOnServer, getMuseScoreMajorVersion, ConverterUnavailableError } from '../utils/MuseScoreConverter'
@@ -371,7 +397,10 @@ import VolumeHigh from 'vue-material-design-icons/VolumeHigh.vue'
 import Keyboard from 'vue-material-design-icons/Keyboard.vue'
 import PlayCircleOutline from 'vue-material-design-icons/PlayCircleOutline.vue'
 import Selection from 'vue-material-design-icons/Selection.vue'
-import FormatTextVariant from 'vue-material-design-icons/FormatTextVariant.vue'
+import EyeSettingsOutline from 'vue-material-design-icons/EyeSettingsOutline.vue'
+import ChevronUp from 'vue-material-design-icons/ChevronUp.vue'
+import ChevronDown from 'vue-material-design-icons/ChevronDown.vue'
+import Restore from 'vue-material-design-icons/Restore.vue'
 
 /** Mixer channel states, cycled Play -> Solo -> Mute -> Play */
 const InstrumentState = { PLAY: 'play', SOLO: 'solo', MUTE: 'mute' }
@@ -430,7 +459,13 @@ export default {
 		NcLoadingIcon,
 		NcActions,
 		NcActionCheckbox,
-		FormatTextVariant,
+		NcActionButton,
+		NcActionCaption,
+		NcActionSeparator,
+		EyeSettingsOutline,
+		ChevronUp,
+		ChevronDown,
+		Restore,
 		Play,
 		Pause,
 		Stop,
@@ -502,6 +537,11 @@ export default {
 		const hasChords = ref(false)
 		const showLyrics = ref(localStorage.getItem('scores_show_lyrics') !== '0')
 		const showChords = ref(localStorage.getItem('scores_show_chords') !== '0')
+		// layout: the whole score on one line that scrolls sideways, and line breaks where the file has them
+		const singleLine = ref(localStorage.getItem('scores_single_line') === '1')
+		const breaksFromFile = ref(localStorage.getItem('scores_xml_breaks') === '1')
+		// transposition of the notation in semitones (playback keeps the file's pitches)
+		const transpose = ref(0)
 		const isFullscreen = ref(false)
 		const currentTime = ref(0)
 		const totalDuration = ref(0)
@@ -615,6 +655,8 @@ export default {
 					// short part names on the systems after the first one
 					drawPartAbbreviations: true,
 					drawLyrics: showLyrics.value,
+					renderSingleHorizontalStaffline: singleLine.value,
+					newSystemFromXML: breaksFromFile.value,
 					drawFingerings: true,
 					drawMeasureNumbers: true,
 					measureNumberInterval: 5,
@@ -630,6 +672,7 @@ export default {
 				instance.EngravingRules.FingeringPositionFromXML = false
 				instance.EngravingRules.FingeringTextSize = 1.2
 				instance.EngravingRules.RenderChordSymbols = showChords.value
+				instance.TransposeCalculator = new TransposeCalculator()
 				applyScoreColors(instance)
 				// narrow screens: OSMD centres the title without regard to the composer on the right
 				if (osmdContainer.value.clientWidth / zoomLevel.value < 1000) {
@@ -763,12 +806,24 @@ export default {
 		 * area scrolls, never Nextcloud's page.
 		 */
 		let lastSystemTop = null
+		let lastLineLeft = null
 		const followCursor = () => {
 			const element = osmd.value?.cursor?.cursorElement
 			const viewer = osmdContainer.value?.closest('.sheet-viewer')
 			if (!element || !viewer) return
 			const box = element.getBoundingClientRect()
 			if (box.height === 0) return
+			if (singleLine.value) {
+				// one line: when the cursor passes three quarters of the view, it goes back to a quarter
+				const left = box.left - viewer.getBoundingClientRect().left + viewer.scrollLeft
+				if (lastLineLeft !== null && Math.abs(left - lastLineLeft) < 1) return
+				lastLineLeft = left
+				const visible = left - viewer.scrollLeft
+				if (visible < 0 || visible > viewer.clientWidth * 0.75) {
+					viewer.scrollTo({ left: Math.max(0, left - viewer.clientWidth * 0.25), behavior: 'smooth' })
+				}
+				return
+			}
 			// position of the system in the scrolled content (independent of a scroll in progress)
 			const systemTop = box.top - viewer.getBoundingClientRect().top + viewer.scrollTop
 			if (lastSystemTop !== null && Math.abs(systemTop - lastSystemTop) < 2) return
@@ -796,7 +851,8 @@ export default {
 			osmd.value?.cursor?.show()
 			// back at the beginning: show the top of the score again (title included)
 			lastSystemTop = null
-			osmdContainer.value?.closest('.sheet-viewer')?.scrollTo({ top: 0, behavior: 'smooth' })
+			lastLineLeft = null
+			osmdContainer.value?.closest('.sheet-viewer')?.scrollTo({ top: 0, left: 0, behavior: 'smooth' })
 		}
 
 		const handleEnd = () => {
@@ -1296,6 +1352,51 @@ export default {
 			await rerender()
 		}
 
+		const remember = (key, value) => {
+			try { localStorage.setItem(key, value ? '1' : '0') } catch (e) {}
+		}
+
+		/** Back to the top left of the score after a change of layout */
+		const scrollToStart = () => {
+			lastSystemTop = null
+			lastLineLeft = null
+			osmdContainer.value?.closest('.sheet-viewer')?.scrollTo({ top: 0, left: 0 })
+		}
+
+		const setSingleLine = async (value) => {
+			singleLine.value = value
+			remember('scores_single_line', value)
+			if (!osmd.value) return
+			osmd.value.EngravingRules.RenderSingleHorizontalStaffline = value
+			osmd.value.updateGraphic()
+			scrollToStart()
+			await nextTick()
+			await rerender()
+		}
+
+		const setBreaksFromFile = async (value) => {
+			breaksFromFile.value = value
+			remember('scores_xml_breaks', value)
+			if (!osmd.value) return
+			osmd.value.EngravingRules.NewSystemAtXMLNewSystemAttribute = value
+			osmd.value.updateGraphic()
+			await rerender()
+		}
+
+		/** Notation only: what is heard stays at the file's pitch */
+		const setTranspose = async (semitones) => {
+			const value = Math.max(-12, Math.min(12, semitones))
+			if (value === transpose.value || !osmd.value?.Sheet) return
+			transpose.value = value
+			osmd.value.Sheet.Transpose = value
+			osmd.value.updateGraphic()
+			await rerender()
+		}
+		const transposeLabel = computed(() => transpose.value === 0
+			? t('scores', 'Transposition: none')
+			: n('scores', 'Transposition: {value} semitone', 'Transposition: {value} semitones', Math.abs(transpose.value),
+				{ value: (transpose.value > 0 ? '+' : '−') + Math.abs(transpose.value) }))
+
 		// the system's colour scheme changed (Nextcloud's default theme follows it)
 		const colorScheme = window.matchMedia?.('(prefers-color-scheme: dark)')
 		const onColorSchemeChange = () => {
@@ -1430,6 +1531,13 @@ export default {
 			showChords,
 			setShowLyrics,
 			setShowChords,
+			singleLine,
+			breaksFromFile,
+			transpose,
+			transposeLabel,
+			setSingleLine,
+			setBreaksFromFile,
+			setTranspose,
 			loading,
 			isLoaded,
 			isPlaying,
@@ -1778,6 +1886,16 @@ export default {
 	background-color: #fff;
 	border: 1px solid var(--color-border);
 	border-radius: var(--border-radius-large);
+}
+
+/* one line: the score is wider than the view and scrolls sideways */
+.sheet-viewer:has(.osmd-container--single-line) {
+	overflow-x: auto;
+}
+
+.osmd-container--single-line {
+	width: max-content;
+	min-width: 100%;
 }
 
 /* dark theme: the score is drawn in the theme's text colour on its background */

@@ -120,10 +120,20 @@
         "Add to favorites": "Aan favorieten toevoegen",
         "Remove from favorites": "Uit favorieten verwijderen",
         "Mark a score as a favorite with the star button next to its name. The star beside the search box then shows only your favorites; press it again to show everything.": "Markeer een partituur als favoriet met de sterknop naast de naam. De ster naast het zoekvak toont dan alleen je favorieten; druk er nogmaals op om alles te tonen.",
-        "Text in the score": "Tekst in de partituur",
         "Lyrics": "Songtekst",
         "Chord symbols": "Akkoordsymbolen",
-        "With a dark Nextcloud theme the score is drawn in light colours on a dark background. When a score has lyrics or chord symbols, the A button on the right of the playback bar shows or hides them.": "Met een donker Nextcloud-thema wordt de partituur in lichte kleuren op een donkere achtergrond getekend. Heeft een partituur songtekst of akkoordsymbolen, dan toont of verbergt de knop A rechts in de afspeelbalk ze."
+        "View options": "Weergaveopties",
+        "Single line": "Eén regel",
+        "Line breaks from the file": "Regeleinden uit het bestand",
+        "Transposition: none": "Transpositie: geen",
+        "Up a semitone": "Een halve toon hoger",
+        "Down a semitone": "Een halve toon lager",
+        "Original key": "Oorspronkelijke toonsoort",
+        "With a dark Nextcloud theme the score is drawn in light colours on a dark background. The eye button on the right of the playback bar opens the view options: the whole score on a single line that scrolls sideways, line breaks where the file has them, lyrics and chord symbols on or off, and transposition of the notation by semitones (what you hear does not change, useful to read a concert-pitch score on a B♭ or E♭ instrument).": "Met een donker Nextcloud-thema wordt de partituur in lichte kleuren op een donkere achtergrond getekend. De oogknop rechts in de afspeelbalk opent de weergaveopties: de hele partituur op één regel die zijwaarts scrolt, regeleinden zoals in het bestand, songtekst en akkoordsymbolen aan of uit, en transpositie van de notatie in halve tonen (wat je hoort verandert niet; handig om een partituur in concertstemming te lezen op een Bes- of Es-instrument).",
+        "_Transposition: {value} semitone_::_Transposition: {value} semitones_": [
+            "Transpositie: {value} halve toon",
+            "Transpositie: {value} halve tonen"
+        ]
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }

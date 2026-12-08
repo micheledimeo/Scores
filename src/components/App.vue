@@ -353,7 +353,7 @@
 
 							<p>{{ t('scores', 'Mark a score as a favorite with the star button next to its name. The star beside the search box then shows only your favorites; press it again to show everything.') }}</p>
 
-							<p>{{ t('scores', 'With a dark Nextcloud theme the score is drawn in light colours on a dark background. When a score has lyrics or chord symbols, the A button on the right of the playback bar shows or hides them.') }}</p>
+							<p>{{ t('scores', 'With a dark Nextcloud theme the score is drawn in light colours on a dark background. The eye button on the right of the playback bar opens the view options: the whole score on a single line that scrolls sideways, line breaks where the file has them, lyrics and chord symbols on or off, and transposition of the notation by semitones (what you hear does not change, useful to read a concert-pitch score on a B♭ or E♭ instrument).') }}</p>
 
 							<h4>{{ t('scores', 'Organizing Your Music') }}</h4>
 							<p>{{ t('scores', 'The sidebar search box lets you quickly find any score by name. Just start typing and the list will filter in real-time. To add new scores to your library, use the Nextcloud Files app to upload MusicXML or MuseScore files. The app automatically detects and adds them to your library. You can organize your scores into folders and they will appear in the sidebar organized by those folders.') }}</p>

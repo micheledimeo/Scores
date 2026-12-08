@@ -121,9 +121,16 @@ OC.L10N.register(
     "Add to favorites" : "Ajouter aux favoris",
     "Remove from favorites" : "Retirer des favoris",
     "Mark a score as a favorite with the star button next to its name. The star beside the search box then shows only your favorites; press it again to show everything." : "Marquez une partition comme favorite avec le bouton étoile à côté de son nom. L'étoile à côté de la recherche n'affiche alors que vos favoris ; appuyez de nouveau pour tout afficher.",
-    "Text in the score" : "Texte de la partition",
     "Lyrics" : "Paroles",
     "Chord symbols" : "Symboles d'accords",
-    "With a dark Nextcloud theme the score is drawn in light colours on a dark background. When a score has lyrics or chord symbols, the A button on the right of the playback bar shows or hides them." : "Avec un thème sombre de Nextcloud, la partition est dessinée en couleurs claires sur fond sombre. Si une partition contient des paroles ou des symboles d'accords, le bouton A à droite de la barre de lecture les affiche ou les masque."
+    "View options" : "Options d'affichage",
+    "Single line" : "Une seule ligne",
+    "Line breaks from the file" : "Sauts de ligne du fichier",
+    "Transposition: none" : "Transposition : aucune",
+    "Up a semitone" : "Un demi-ton plus haut",
+    "Down a semitone" : "Un demi-ton plus bas",
+    "Original key" : "Tonalité d'origine",
+    "With a dark Nextcloud theme the score is drawn in light colours on a dark background. The eye button on the right of the playback bar opens the view options: the whole score on a single line that scrolls sideways, line breaks where the file has them, lyrics and chord symbols on or off, and transposition of the notation by semitones (what you hear does not change, useful to read a concert-pitch score on a B♭ or E♭ instrument)." : "Avec un thème sombre de Nextcloud, la partition est dessinée en couleurs claires sur fond sombre. Le bouton en forme d'œil à droite de la barre de lecture ouvre les options d'affichage : toute la partition sur une seule ligne qui défile latéralement, sauts de ligne comme dans le fichier, paroles et symboles d'accords affichés ou masqués, et transposition de la notation par demi-tons (le son ne change pas ; utile pour lire une partition en sons réels sur un instrument en si♭ ou mi♭).",
+    "_Transposition: {value} semitone_::_Transposition: {value} semitones_" : ["Transposition : {value} demi-ton", "Transposition : {value} demi-tons"]
 },
 "nplurals=2; plural=(n > 1);");

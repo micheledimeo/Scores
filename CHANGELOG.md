@@ -5,6 +5,13 @@ All notable changes to the Scores app will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.24.0
+
+- New View options menu (eye button) gathering all display settings.
+- Single line: the whole score on one line that scrolls sideways and follows the music while playing.
+- Line breaks from the file: systems break where the MusicXML file says so.
+- Transposition of the notation by semitones (key signatures and chord symbols follow); playback keeps the file's pitches.
+
 ## 0.23.0
 
 - The score follows Nextcloud's theme: in a dark theme it is drawn in light colours on a dark background.

@@ -120,10 +120,20 @@
         "Add to favorites": "Zu Favoriten hinzufügen",
         "Remove from favorites": "Aus Favoriten entfernen",
         "Mark a score as a favorite with the star button next to its name. The star beside the search box then shows only your favorites; press it again to show everything.": "Markiere eine Partitur mit dem Stern-Knopf neben ihrem Namen als Favorit. Der Stern neben dem Suchfeld zeigt dann nur deine Favoriten; drücke ihn erneut, um alles anzuzeigen.",
-        "Text in the score": "Text in der Partitur",
         "Lyrics": "Liedtext",
         "Chord symbols": "Akkordsymbole",
-        "With a dark Nextcloud theme the score is drawn in light colours on a dark background. When a score has lyrics or chord symbols, the A button on the right of the playback bar shows or hides them.": "Mit einem dunklen Nextcloud-Design wird die Partitur in hellen Farben auf dunklem Hintergrund dargestellt. Hat eine Partitur Liedtext oder Akkordsymbole, blendet die Taste A rechts in der Wiedergabeleiste sie ein oder aus."
+        "View options": "Ansichtsoptionen",
+        "Single line": "Eine Zeile",
+        "Line breaks from the file": "Zeilenumbrüche aus der Datei",
+        "Transposition: none": "Transposition: keine",
+        "Up a semitone": "Einen Halbton höher",
+        "Down a semitone": "Einen Halbton tiefer",
+        "Original key": "Originaltonart",
+        "With a dark Nextcloud theme the score is drawn in light colours on a dark background. The eye button on the right of the playback bar opens the view options: the whole score on a single line that scrolls sideways, line breaks where the file has them, lyrics and chord symbols on or off, and transposition of the notation by semitones (what you hear does not change, useful to read a concert-pitch score on a B♭ or E♭ instrument).": "Mit einem dunklen Nextcloud-Design wird die Partitur in hellen Farben auf dunklem Hintergrund dargestellt. Die Augen-Taste rechts in der Wiedergabeleiste öffnet die Ansichtsoptionen: die ganze Partitur in einer Zeile, die seitlich scrollt, Zeilenumbrüche wie in der Datei, Liedtext und Akkordsymbole ein oder aus und die Transposition der Notation in Halbtönen (der Klang ändert sich nicht; nützlich, um eine Partitur in klingender Notation auf einem B- oder Es-Instrument zu lesen).",
+        "_Transposition: {value} semitone_::_Transposition: {value} semitones_": [
+            "Transposition: {value} Halbton",
+            "Transposition: {value} Halbtöne"
+        ]
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }

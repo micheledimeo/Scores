@@ -121,9 +121,16 @@ OC.L10N.register(
     "Add to favorites" : "Añadir a favoritos",
     "Remove from favorites" : "Quitar de favoritos",
     "Mark a score as a favorite with the star button next to its name. The star beside the search box then shows only your favorites; press it again to show everything." : "Marca una partitura como favorita con el botón de estrella junto a su nombre. La estrella junto al cuadro de búsqueda muestra entonces solo tus favoritos; púlsala de nuevo para mostrar todo.",
-    "Text in the score" : "Texto en la partitura",
     "Lyrics" : "Letra",
     "Chord symbols" : "Cifrados de acordes",
-    "With a dark Nextcloud theme the score is drawn in light colours on a dark background. When a score has lyrics or chord symbols, the A button on the right of the playback bar shows or hides them." : "Con un tema oscuro de Nextcloud, la partitura se dibuja en colores claros sobre fondo oscuro. Si una partitura tiene letra o cifrados de acordes, el botón A a la derecha de la barra de reproducción los muestra u oculta."
+    "View options" : "Opciones de visualización",
+    "Single line" : "Una sola línea",
+    "Line breaks from the file" : "Saltos de línea del archivo",
+    "Transposition: none" : "Transposición: ninguna",
+    "Up a semitone" : "Un semitono arriba",
+    "Down a semitone" : "Un semitono abajo",
+    "Original key" : "Tonalidad original",
+    "With a dark Nextcloud theme the score is drawn in light colours on a dark background. The eye button on the right of the playback bar opens the view options: the whole score on a single line that scrolls sideways, line breaks where the file has them, lyrics and chord symbols on or off, and transposition of the notation by semitones (what you hear does not change, useful to read a concert-pitch score on a B♭ or E♭ instrument)." : "Con un tema oscuro de Nextcloud, la partitura se dibuja en colores claros sobre fondo oscuro. El botón del ojo a la derecha de la barra de reproducción abre las opciones de visualización: toda la partitura en una sola línea que se desplaza de lado, saltos de línea como en el archivo, letra y cifrados de acordes visibles u ocultos, y transposición de la notación por semitonos (lo que se oye no cambia; útil para leer una partitura en sonidos reales con un instrumento en Si♭ o Mi♭).",
+    "_Transposition: {value} semitone_::_Transposition: {value} semitones_" : ["Transposición: {value} semitono", "Transposición: {value} semitonos"]
 },
 "nplurals=2; plural=(n != 1);");
