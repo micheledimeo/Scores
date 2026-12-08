@@ -101,7 +101,9 @@
         "Zoom in": "Ampliar",
         "Zoom out": "Reducir",
         "Library": "Biblioteca",
-        "The score shows only the parts you hear: a part in Mute disappears from the page, and while a part is in Solo only the soloed parts are shown. The page is laid out again at once, also while playing. Switch Mute or Solo off to see the part again; if every part is silenced, the whole score is shown.": "La partitura muestra solo las partes que oyes: una parte silenciada desaparece de la página y, mientras una parte está en Solo, solo se muestran las partes en Solo. La página se recompone al momento, también durante la reproducción. Desactiva Silenciar o Solo para volver a ver la parte; si todas las partes están silenciadas, se muestra la partitura completa."
+        "The score shows only the parts you hear: a part in Mute disappears from the page, and while a part is in Solo only the soloed parts are shown. The page is laid out again at once, also while playing. Switch Mute or Solo off to see the part again; if every part is silenced, the whole score is shown.": "La partitura muestra solo las partes que oyes: una parte silenciada desaparece de la página y, mientras una parte está en Solo, solo se muestran las partes en Solo. La página se recompone al momento, también durante la reproducción. Desactiva Silenciar o Solo para volver a ver la parte; si todas las partes están silenciadas, se muestra la partitura completa.",
+        "This file was saved with MuseScore 4. Ask your administrator to install MuseScore on the server, or export the score as MusicXML.": "Este archivo se guardó con MuseScore 4. Pide a tu administrador que instale MuseScore en el servidor o exporta la partitura como MusicXML.",
+        "Files saved with MuseScore 4 are converted on the server instead: this needs MuseScore installed there by your administrator. Without it, export the score from MuseScore as MusicXML.": "Los archivos guardados con MuseScore 4 se convierten en el servidor: para ello tu administrador debe instalar MuseScore allí. Si no está, exporta la partitura desde MuseScore como MusicXML."
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }

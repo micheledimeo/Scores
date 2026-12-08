@@ -299,7 +299,7 @@ import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import { OpenSheetMusicDisplay } from 'opensheetmusicdisplay'
 import { buildTimeline } from '../playback/Timeline.js'
 import { ScorePlayer } from '../playback/ScorePlayer.js'
-import { isMuseScoreFile, convertToMusicXML } from '../utils/MuseScoreConverter'
+import { isMuseScoreFile, convertToMusicXML, convertOnServer, getMuseScoreMajorVersion, ConverterUnavailableError } from '../utils/MuseScoreConverter'
 import { valveTextsToFingerings } from '../utils/ScoreFixes.js'
 
 import Play from 'vue-material-design-icons/Play.vue'
@@ -464,6 +464,34 @@ export default {
 
 		/* ------------------------------------------------------------------ score -------- */
 
+		/**
+		 * MuseScore → MusicXML. Files from MuseScore 1–3 are converted in the browser (webmscore);
+		 * files from MuseScore 4, which webmscore cannot read, are converted on the server. If the
+		 * browser conversion fails anyway, the server is tried too.
+		 */
+		const loadMuseScore = async (bytes) => {
+			const major = await getMuseScoreMajorVersion(bytes, props.fileName)
+			if (major >= 4) {
+				try {
+					return await convertOnServer(props.fileId)
+				} catch (error) {
+					// no MuseScore on the server: webmscore can still read some MuseScore 4 files
+					if (!(error instanceof ConverterUnavailableError)) throw error
+					try {
+						return await convertToMusicXML(bytes, props.fileName)
+					} catch (browserError) {
+						throw error
+					}
+				}
+			}
+			try {
+				return await convertToMusicXML(bytes, props.fileName)
+			} catch (error) {
+				console.warn('[Scores] Browser conversion failed, trying the server', error)
+				return convertOnServer(props.fileId)
+			}
+		}
+
 		const loadScore = async () => {
 			try {
 				loading.value = true
@@ -513,7 +541,7 @@ export default {
 				if (isMuseScoreFile(props.fileName)) {
 					const binary = atob(props.fileContent)
 					const bytes = Uint8Array.from(binary, c => c.charCodeAt(0))
-					xmlContent = await convertToMusicXML(bytes, props.fileName)
+					xmlContent = await loadMuseScore(bytes)
 				} else {
 					xmlContent = decodeScoreContent(props.fileContent)
 				}
@@ -537,7 +565,11 @@ export default {
 				preparePromise = initializePlayback()
 			} catch (error) {
 				console.error('[Scores] Error loading score:', error)
-				showError(t('scores', 'Failed to load the music score'))
+				if (error instanceof ConverterUnavailableError) {
+					showError(t('scores', 'This file was saved with MuseScore 4. Ask your administrator to install MuseScore on the server, or export the score as MusicXML.'), { timeout: -1 })
+				} else {
+					showError(t('scores', 'Failed to load the music score'))
+				}
 				loading.value = false
 			}
 		}

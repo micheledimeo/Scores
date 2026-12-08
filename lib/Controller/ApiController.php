@@ -21,6 +21,7 @@ use OCP\IRequest;
 use OCP\IURLGenerator;
 use OCP\Share\IManager as ShareManager;
 use OCP\Share\IShare;
+use OCA\Scores\Service\MuseScoreService;
 use Psr\Log\LoggerInterface;
 
 class ApiController extends Controller {
@@ -37,6 +38,7 @@ class ApiController extends Controller {
 		private ShareManager $shareManager,
 		private IURLGenerator $urlGenerator,
 		private LoggerInterface $logger,
+		private MuseScoreService $museScore,
 		private ?string $userId,
 	) {
 		parent::__construct($appName, $request);
@@ -75,6 +77,34 @@ class ApiController extends Controller {
 		} catch (\Exception $e) {
 			$this->logger->error('Error in getFile: ' . $e->getMessage(), ['app' => $this->appName, 'exception' => $e]);
 			return new DataResponse(['error' => 'Failed to retrieve file'], Http::STATUS_INTERNAL_SERVER_ERROR);
+		}
+	}
+
+	/**
+	 * MuseScore file converted to MusicXML on the server (files saved with MuseScore 4, which the
+	 * browser converter cannot read). Only with a MuseScore program configured by the admin.
+	 */
+	#[NoAdminRequired]
+	public function convertMuseScore(int $fileId): DataResponse {
+		if ($this->userId === null) {
+			return new DataResponse(['error' => 'User not logged in'], Http::STATUS_UNAUTHORIZED);
+		}
+		if (!$this->museScore->isAvailable()) {
+			return new DataResponse(['error' => 'converter_unavailable'], Http::STATUS_NOT_IMPLEMENTED);
+		}
+		try {
+			$file = $this->rootFolder->getUserFolder($this->userId)->getFirstNodeById($fileId);
+			if (!($file instanceof File)) {
+				return new DataResponse(['error' => 'File not found'], Http::STATUS_NOT_FOUND);
+			}
+			return new DataResponse(['content' => $this->museScore->convert($file)]);
+		} catch (NotFoundException $e) {
+			return new DataResponse(['error' => 'File not found'], Http::STATUS_NOT_FOUND);
+		} catch (\RuntimeException $e) {
+			return new DataResponse(['error' => $e->getMessage()], Http::STATUS_UNPROCESSABLE_ENTITY);
+		} catch (\Exception $e) {
+			$this->logger->error('Error in convertMuseScore: ' . $e->getMessage(), ['app' => $this->appName, 'exception' => $e]);
+			return new DataResponse(['error' => 'conversion_failed'], Http::STATUS_INTERNAL_SERVER_ERROR);
 		}
 	}
 

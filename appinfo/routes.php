@@ -21,6 +21,8 @@ return [
 
         // File API - retrieve and list MusicXML scores
         ['name' => 'api#getFile', 'url' => '/api/file/{fileId}', 'verb' => 'GET'],
+        // MuseScore 4 files converted on the server (needs MuseScore configured by the admin)
+        ['name' => 'api#convertMuseScore', 'url' => '/api/convert/{fileId}', 'verb' => 'GET'],
         ['name' => 'api#listFiles', 'url' => '/api/files', 'verb' => 'GET'],
 
         // Sharing API - create and access public shares

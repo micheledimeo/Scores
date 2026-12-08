@@ -5,6 +5,10 @@
  * License: GPL (webmscore) - Compatible with AGPL-3.0
  */
 
+import JSZip from 'jszip'
+import axios from '@nextcloud/axios'
+import { generateUrl } from '@nextcloud/router'
+
 let WebMscore = null
 let isLoading = false
 let loadPromise = null
@@ -167,5 +171,54 @@ export async function getMuseScoreMetadata(fileData, filename) {
 	} catch (error) {
 		console.error('[MuseScoreConverter] Failed to get metadata:', error)
 		throw new Error(`Failed to read MuseScore metadata: ${error.message}`)
+	}
+}
+
+/**
+ * Major MuseScore version that saved the file (from <museScore version="4.20">), or 0 if unknown.
+ * The browser converter (webmscore) is based on MuseScore 3: files from MuseScore 4 need the server.
+ *
+ * @param {Uint8Array} data raw file bytes
+ * @param {string} filename to tell .mscz (zip) from .mscx (text)
+ * @returns {Promise<number>}
+ */
+export async function getMuseScoreMajorVersion(data, filename) {
+	try {
+		let head
+		if (filename.toLowerCase().endsWith('.mscz')) {
+			const zip = await JSZip.loadAsync(data)
+			const entry = Object.values(zip.files).find(f => !f.dir && /\.mscx$/i.test(f.name) && !f.name.includes('/'))
+				?? Object.values(zip.files).find(f => !f.dir && /\.mscx$/i.test(f.name))
+			if (!entry) return 0
+			head = (await entry.async('string')).slice(0, 400)
+		} else {
+			head = new TextDecoder().decode(data.slice(0, 400))
+		}
+		const match = head.match(/<museScore\s+version="(\d+)/)
+		return match ? parseInt(match[1], 10) : 0
+	} catch (error) {
+		return 0
+	}
+}
+
+/** Error raised when the server has no MuseScore to convert a MuseScore 4 file */
+export class ConverterUnavailableError extends Error {}
+
+/**
+ * Convert a MuseScore file on the server (MuseScore 4 files). Needs a MuseScore program configured
+ * by the administrator: otherwise throws ConverterUnavailableError.
+ *
+ * @param {number} fileId Nextcloud file id
+ * @returns {Promise<string>} MusicXML
+ */
+export async function convertOnServer(fileId) {
+	try {
+		const response = await axios.get(generateUrl('/apps/scores/api/convert/{fileId}', { fileId }))
+		return stripMuseScoreTextMarkup(response.data.content)
+	} catch (error) {
+		if (error?.response?.status === 501) {
+			throw new ConverterUnavailableError('converter_unavailable')
+		}
+		throw new Error(`Server conversion failed: ${error?.response?.data?.error ?? error.message}`)
 	}
 }

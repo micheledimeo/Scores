@@ -324,6 +324,7 @@
 
 							<h4>{{ t('scores', 'File Format Notes') }}</h4>
 							<p>{{ t('scores', 'MuseScore files (.mscz and .mscx) are converted to MusicXML in your browser when you open them, and play back like MusicXML files. The first MuseScore file you open takes a few seconds longer while the converter loads.') }}</p>
+							<p>{{ t('scores', 'Files saved with MuseScore 4 are converted on the server instead: this needs MuseScore installed there by your administrator. Without it, export the score from MuseScore as MusicXML.') }}</p>
 						</div>
 
 						<div class="readme-section">

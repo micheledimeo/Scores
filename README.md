@@ -28,6 +28,20 @@ Display, play, and manage MusicXML and MuseScore files directly in Nextcloud usi
 ## Supported Formats
 
 - **MuseScore** (.mscz, .mscx) - Automatic conversion, full playback
+
+### MuseScore 4 files
+
+The browser converter (webmscore) is based on MuseScore 3 and cannot read files saved with MuseScore 4.
+Those files are converted on the server when MuseScore is installed there. Set the path of its command
+line program (it must accept `-o out.musicxml in.mscz`):
+
+```
+occ config:app:set scores musescore_path --value=/usr/local/bin/mscore
+```
+
+On a server without a display, wrap MuseScore 4 with `xvfb-run` in a small script and set that script's path.
+Converted files are cached in the app data folder. Without a configured MuseScore, users are asked to export
+the score as MusicXML.
 - **MusicXML** (.xml, .musicxml, .mxml) - Full playback support
 - **MusicXML Compressed** (.mxl) - Full playback support
 

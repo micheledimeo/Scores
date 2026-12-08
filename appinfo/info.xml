@@ -15,7 +15,7 @@
 ### Supported formats
 - **MusicXML**: `.musicxml`, `.xml`, `.mxml`, exported by almost every notation program (MuseScore, Finale, Sibelius, Dorico, Noteflight, flat.io…)
 - **Compressed MusicXML**: `.mxl`
-- **MuseScore**: `.mscz`, `.mscx`, converted to MusicXML in the browser when opened (the first file takes a few seconds longer while the converter loads)
+- **MuseScore**: `.mscz`, `.mscx`, converted to MusicXML in the browser when opened (the first file takes a few seconds longer while the converter loads). Files saved with MuseScore 4 are converted on the server, if the administrator has installed MuseScore there and set its path with `occ config:app:set scores musescore_path --value=/path/to/mscore`
 
 ### Playback
 - Starts at the tempo written in the score and follows tempo changes, *rit.*/*accel.* and fermatas
@@ -45,7 +45,7 @@ Instrument samples are downloaded by the browser from `gleitz.github.io` (the pu
 ### Formati supportati
 - **MusicXML**: `.musicxml`, `.xml`, `.mxml`, esportato da quasi tutti i programmi di notazione (MuseScore, Finale, Sibelius, Dorico, Noteflight, flat.io…)
 - **MusicXML compresso**: `.mxl`
-- **MuseScore**: `.mscz`, `.mscx`, convertito in MusicXML nel browser all'apertura (il primo file richiede qualche secondo in più per caricare il convertitore)
+- **MuseScore**: `.mscz`, `.mscx`, convertito in MusicXML nel browser all'apertura (il primo file richiede qualche secondo in più per caricare il convertitore). I file salvati con MuseScore 4 vengono convertiti sul server, se l'amministratore vi ha installato MuseScore e ne ha indicato il percorso con `occ config:app:set scores musescore_path --value=/percorso/di/mscore`
 
 ### Riproduzione
 - Parte dal tempo scritto nella partitura e ne segue i cambi, *rit.*/*accel.* e corone
@@ -71,7 +71,7 @@ Instrument samples are downloaded by the browser from `gleitz.github.io` (the pu
 I campioni degli strumenti vengono scaricati dal browser da `gleitz.github.io` (le soundfont pubbliche MIDI.js su GitHub Pages). Nessun contenuto delle partiture viene inviato all'esterno: si richiede solo il nome del file di campioni dello strumento.
 ]]></description>
 
-  <version>0.20.7</version>
+  <version>0.20.8</version>
   <licence>agpl</licence>
   <author mail="micheledimeo@gmail.com">Michele</author>
   <namespace>Scores</namespace>
