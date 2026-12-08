@@ -720,6 +720,10 @@ export default {
 					instance.EngravingRules.SheetTitleHeight = 2.6
 					instance.EngravingRules.SheetComposerHeight = 1.6
 				}
+				// phones: part names on the later systems would take a third of the width
+				if (osmdContainer.value.clientWidth / zoomLevel.value < 600) {
+					instance.EngravingRules.RenderPartAbbreviations = false
+				}
 				osmd.value = markRaw(instance)
 				// for the tests (Playwright reads the layout from here)
 				osmdContainer.value.__osmd = instance
@@ -2162,6 +2166,28 @@ export default {
 
 	.position__measure-label {
 		display: none;
+	}
+
+	/* phones: the transport fills row 1, so title, progress and time get a row of their own */
+	@media (max-width: 480px) {
+		.playback-controls {
+			grid-template-columns: auto minmax(0, 1fr) auto;
+			grid-template-areas:
+				'library transport transport'
+				'position position position'
+				'fields fields view'
+				'mixer mixer mixer';
+		}
+
+		.fields {
+			grid-row: 3;
+			grid-column: 1 / 3;
+		}
+
+		.view {
+			grid-row: 3;
+			grid-column: 2 / 4;
+		}
 	}
 
 	.fields {

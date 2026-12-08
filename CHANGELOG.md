@@ -5,6 +5,12 @@ All notable changes to the Scores app will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.25.2
+
+- Phones: title, progress bar and time get a row of their own under the playback buttons (the title had no room left).
+- Narrow screens: no part names on the systems after the first one, so the music keeps the width.
+- New App Store screenshots: favorites, section loop with a voice hidden, dark theme with the view options, phone with the voices in the mixer.
+
 ## 0.25.1
 
 - The favorites star is now on the right of the search field.

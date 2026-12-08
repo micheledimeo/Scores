@@ -71,7 +71,7 @@ Instrument samples are downloaded by the browser from `gleitz.github.io` (the pu
 I campioni degli strumenti vengono scaricati dal browser da `gleitz.github.io` (le soundfont pubbliche MIDI.js su GitHub Pages). Nessun contenuto delle partiture viene inviato all'esterno: si richiede solo il nome del file di campioni dello strumento.
 ]]></description>
 
-  <version>0.25.1</version>
+  <version>0.25.2</version>
   <licence>agpl</licence>
   <author mail="micheledimeo@gmail.com">Michele</author>
   <namespace>Scores</namespace>
@@ -82,10 +82,10 @@ I campioni degli strumenti vengono scaricati dal browser da `gleitz.github.io` (
   <website>https://github.com/micheledimeo/Scores</website>
   <bugs>https://github.com/micheledimeo/Scores/issues</bugs>
   <repository type="git">https://github.com/micheledimeo/Scores.git</repository>
-
-  <screenshot>https://raw.githubusercontent.com/micheledimeo/Scores/main/project-files/screenshots/scores-0.20.9-1.png</screenshot>
-  <screenshot>https://raw.githubusercontent.com/micheledimeo/Scores/main/project-files/screenshots/scores-0.20.9-2.png</screenshot>
-  <screenshot>https://raw.githubusercontent.com/micheledimeo/Scores/main/project-files/screenshots/scores-0.20.9-3.png</screenshot>
+  <screenshot>https://raw.githubusercontent.com/micheledimeo/Scores/main/project-files/screenshots/scores-0.25.2-1.png</screenshot>
+  <screenshot>https://raw.githubusercontent.com/micheledimeo/Scores/main/project-files/screenshots/scores-0.25.2-2.png</screenshot>
+  <screenshot>https://raw.githubusercontent.com/micheledimeo/Scores/main/project-files/screenshots/scores-0.25.2-3.png</screenshot>
+  <screenshot>https://raw.githubusercontent.com/micheledimeo/Scores/main/project-files/screenshots/scores-0.25.2-4.png</screenshot>
 
   <dependencies>
     <php min-version="8.1" max-version="8.5" />
