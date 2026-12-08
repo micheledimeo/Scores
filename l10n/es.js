@@ -101,6 +101,7 @@ OC.L10N.register(
     "Zoom" : "Zoom",
     "Zoom in" : "Ampliar",
     "Zoom out" : "Reducir",
-    "Library" : "Biblioteca"
+    "Library" : "Biblioteca",
+    "The score shows only the parts you hear: a part in Mute disappears from the page, and while a part is in Solo only the soloed parts are shown. The page is laid out again at once, also while playing. Switch Mute or Solo off to see the part again; if every part is silenced, the whole score is shown." : "La partitura muestra solo las partes que oyes: una parte silenciada desaparece de la página y, mientras una parte está en Solo, solo se muestran las partes en Solo. La página se recompone al momento, también durante la reproducción. Desactiva Silenciar o Solo para volver a ver la parte; si todas las partes están silenciadas, se muestra la partitura completa."
 },
 "nplurals=2; plural=(n != 1);");

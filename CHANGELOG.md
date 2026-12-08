@@ -5,6 +5,10 @@ All notable changes to the Scores app will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.20.7
+
+- Parts in Mute (or not in Solo) are hidden from the score, which is laid out again at once, also while playing. Empty staves are hidden too while parts are hidden. Described in the Help.
+
 ## 0.20.6
 
 - App Store screenshots point to a fixed commit, so the store shows the current images.

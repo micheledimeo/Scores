@@ -100,7 +100,8 @@
         "Zoom": "Zoom",
         "Zoom in": "Zoom avant",
         "Zoom out": "Zoom arrière",
-        "Library": "Bibliothèque"
+        "Library": "Bibliothèque",
+        "The score shows only the parts you hear: a part in Mute disappears from the page, and while a part is in Solo only the soloed parts are shown. The page is laid out again at once, also while playing. Switch Mute or Solo off to see the part again; if every part is silenced, the whole score is shown.": "La partition n'affiche que les parties que vous entendez : une partie en Muet disparaît de la page et, tant qu'une partie est en Solo, seules les parties en Solo sont affichées. La page est remise en page aussitôt, même pendant la lecture. Désactivez Muet ou Solo pour revoir la partie ; si toutes les parties sont muettes, la partition entière est affichée."
     },
     "pluralForm": "nplurals=2; plural=(n > 1);"
 }

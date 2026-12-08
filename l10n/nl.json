@@ -100,7 +100,8 @@
         "Zoom": "Zoom",
         "Zoom in": "Inzoomen",
         "Zoom out": "Uitzoomen",
-        "Library": "Bibliotheek"
+        "Library": "Bibliotheek",
+        "The score shows only the parts you hear: a part in Mute disappears from the page, and while a part is in Solo only the soloed parts are shown. The page is laid out again at once, also while playing. Switch Mute or Solo off to see the part again; if every part is silenced, the whole score is shown.": "De partituur toont alleen de partijen die je hoort: een gedempte partij verdwijnt van de pagina en zolang een partij op Solo staat, worden alleen de solopartijen getoond. De pagina wordt meteen opnieuw opgemaakt, ook tijdens het afspelen. Zet Dempen of Solo uit om de partij weer te zien; zijn alle partijen gedempt, dan wordt de hele partituur getoond."
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }

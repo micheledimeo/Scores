@@ -772,6 +772,7 @@ export default {
 				state: c.state === InstrumentState.SOLO ? InstrumentState.PLAY : InstrumentState.SOLO,
 			})
 			applyMixer()
+			scheduleVisibleParts()
 		}
 
 		/** Mute: silence a part, e.g. to play it yourself over the others */
@@ -781,11 +782,44 @@ export default {
 				state: c.state === InstrumentState.MUTE ? InstrumentState.PLAY : InstrumentState.MUTE,
 			})
 			applyMixer()
+			scheduleVisibleParts()
 		}
 
 		const isAudible = (channel) => {
 			const soloActive = mixerChannels.value.some(c => c.state === InstrumentState.SOLO)
 			return soloActive ? channel.state === InstrumentState.SOLO : channel.state !== InstrumentState.MUTE
+		}
+
+		/**
+		 * The score shows only the parts you hear: muted parts (or, with a Solo, the parts not
+		 * soloed) are hidden and the page is laid out again. If no part would be left, the whole
+		 * score is shown. Instruments are matched by index (timeline parts = Sheet.Instruments). Returns true when the visibility changed and a render is needed.
+		 */
+		const applyVisibleParts = () => {
+			const instruments = osmd.value?.Sheet?.Instruments
+			if (!instruments) return false
+			const audible = new Set(mixerChannels.value.filter(c => isAudible(c)).map(c => c.index))
+			// nothing hidden, or nothing left to show: the whole score, as written
+			const showAll = audible.size === 0 || audible.size === mixerChannels.value.length
+			let changed = false
+			instruments.forEach((instrument, index) => {
+				// while parts are hidden, empty staves (parts with no notes, not in the mixer) go too
+				const visible = showAll || audible.has(index)
+				if (instrument.Visible !== visible) {
+					instrument.Visible = visible
+					changed = true
+				}
+			})
+			return changed
+		}
+
+		// several Solo/Mute clicks in a row: one render
+		let visibleTimer = null
+		const scheduleVisibleParts = () => {
+			clearTimeout(visibleTimer)
+			visibleTimer = setTimeout(() => {
+				if (applyVisibleParts()) rerender()
+			}, 300)
 		}
 
 		/** Name and format of the open score, for the playback bar */
@@ -875,10 +909,11 @@ export default {
 			osmd.value.zoom = zoomLevel.value
 			// several clicks in a row: one render
 			clearTimeout(zoomTimer)
-			zoomTimer = setTimeout(renderZoom, isPlaying.value ? 250 : 0)
+			zoomTimer = setTimeout(rerender, isPlaying.value ? 250 : 0)
 		}
 
-		const renderZoom = async () => {
+		/** Lay the score out again (zoom, parts shown) and put the cursor back on the same note */
+		const rerender = async () => {
 			if (!osmd.value) return
 			// a render blocks the page for a moment: pause the audio around it and go on from the
 			// same point, instead of a gap or a burst of late notes
@@ -954,6 +989,8 @@ export default {
 
 		const cleanup = () => {
 			isCleaningUp.value = true
+			clearTimeout(visibleTimer)
+			clearTimeout(zoomTimer)
 			stopProgressTracking()
 			player?.dispose()
 			player = null
