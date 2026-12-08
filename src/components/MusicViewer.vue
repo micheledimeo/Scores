@@ -1,5 +1,5 @@
 <template>
-	<div class="music-viewer">
+	<div class="music-viewer" :class="{ 'music-viewer--window-fullscreen': windowFullscreen }">
 		<!-- Playback bar: transport · position · tempo/volume · view; the mixer opens below it -->
 		<div class="playback-controls">
 			<!-- The library (Nextcloud's navigation) opens and closes from here -->
@@ -219,7 +219,6 @@
 					</template>
 				</NcButton>
 				<NcButton
-					v-if="fullscreenSupported"
 					variant="tertiary"
 					:disabled="!isLoaded"
 					:aria-label="isFullscreen ? t('scores', 'Exit full screen') : t('scores', 'Full screen')"
@@ -569,6 +568,8 @@ export default {
 
 		// iPhone Safari cannot show an element in full screen: no button there
 		const fullscreenSupported = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled)
+		// without the Fullscreen API (Safari on iPhone): the viewer fills the browser window instead
+		const windowFullscreen = ref(false)
 		const isMobile = window.innerWidth <= 768
 		const zoomLevel = ref(isMobile ? 0.7 : 1.0)
 		// the score follows Nextcloud's theme: light notes on the dark background in a dark theme
@@ -1521,7 +1522,23 @@ export default {
 		const zoomIn = () => applyZoom(zoomLevel.value + 0.1)
 		const zoomOut = () => applyZoom(zoomLevel.value - 0.1)
 
+		/** Fill the browser window (Nextcloud's header and the library hidden): the fallback for full screen */
+		const toggleWindowFullscreen = async (on) => {
+			const before = osmdContainer.value?.clientWidth
+			windowFullscreen.value = on
+			isFullscreen.value = on
+			// Nextcloud's content area blurs and clips what it holds: lifted meanwhile (src/css/main.scss)
+			document.body.classList.toggle('scores-window-fullscreen', on)
+			await nextTick()
+			// a wider score area (the library was open): lay the score out again
+			if (osmdContainer.value && osmdContainer.value.clientWidth !== before) await rerender()
+		}
+
 		const toggleFullscreen = async () => {
+			if (windowFullscreen.value || !fullscreenSupported) {
+				await toggleWindowFullscreen(!windowFullscreen.value)
+				return
+			}
 			try {
 				const element = document.querySelector('.music-viewer')
 				if (!element) return
@@ -1533,7 +1550,9 @@ export default {
 					isFullscreen.value = false
 				}
 			} catch (error) {
+				// refused by the browser: fill the window instead
 				console.error('[Scores] Error toggling fullscreen:', error)
+				if (!isFullscreen.value) await toggleWindowFullscreen(true)
 			}
 		}
 
@@ -1556,6 +1575,8 @@ export default {
 				nextMeasure()
 			} else if (e.key === 'Escape' && (selectingSection.value || hasSection.value)) {
 				clearSection()
+			} else if (e.key === 'Escape' && windowFullscreen.value) {
+				toggleWindowFullscreen(false)
 			} else if (e.key === 'l' || e.key === 'L') {
 				toggleLoop()
 			} else if (e.key === 'm' || e.key === 'M') {
@@ -1612,6 +1633,7 @@ export default {
 
 		onBeforeUnmount(() => {
 			cleanup()
+			document.body.classList.remove('scores-window-fullscreen')
 			window.removeEventListener('keydown', handleKeyboard)
 			document.removeEventListener('fullscreenchange', handleFullscreenChange)
 			document.removeEventListener('webkitfullscreenchange', handleFullscreenChange)
@@ -1692,6 +1714,7 @@ export default {
 			formatLabel,
 			seekFromPointer,
 			fullscreenSupported,
+			windowFullscreen,
 			navOpen,
 			toggleLibrary,
 			t,
@@ -1712,6 +1735,17 @@ export default {
 </script>
 
 <style scoped>
+/* full screen without the Fullscreen API: the viewer covers the whole browser window */
+.music-viewer.music-viewer--window-fullscreen {
+	position: fixed;
+	inset: 0;
+	z-index: 10010;
+	height: 100vh;
+	height: 100dvh;
+	padding-top: env(safe-area-inset-top);
+	padding-bottom: env(safe-area-inset-bottom);
+}
+
 .music-viewer {
 	display: flex;
 	flex-direction: column;

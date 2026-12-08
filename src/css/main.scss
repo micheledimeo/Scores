@@ -11,3 +11,22 @@
 #app-content {
 	height: 100%;
 }
+
+/* Scores in full screen without the Fullscreen API (Safari on iPhone): the viewer is fixed over the
+   whole window, so Nextcloud's content area must neither blur (a containing block for fixed
+   elements) nor clip it */
+body.scores-window-fullscreen #content-vue {
+	backdrop-filter: none !important;
+	-webkit-backdrop-filter: none !important;
+	overflow: visible !important;
+}
+
+body.scores-window-fullscreen #content,
+body.scores-window-fullscreen #app-content-vue {
+	overflow: visible !important;
+}
+
+/* the header sits above the content area: hidden while the score fills the window */
+body.scores-window-fullscreen #header {
+	visibility: hidden;
+}
