@@ -5,6 +5,11 @@ All notable changes to the Scores app will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.20.9
+
+- Mixer: an eye button after Mute hides or shows each part on the page; Solo and Mute no longer change what is shown. Described in the Help.
+- App Store screenshots with new file names on the main branch (the store's image proxy never fetched the commit-pinned addresses).
+
 ## 0.20.8
 
 - Files saved with MuseScore 4 (which the browser converter cannot read) are converted on the server with the MuseScore program set in `musescore_path`; results are cached. Without it, a clear message asks to install MuseScore or export MusicXML. Described in the Help.

@@ -26,7 +26,7 @@
 - The cursor, the measure counter and the time follow what you hear
 
 ### Practice tools
-- **Mixer**: play, solo or mute each instrument of the score; the page shows only the parts you hear
+- **Mixer**: play, solo or mute each instrument of the score, and hide or show each part on the page
 - **Tempo** from 20 to 300 BPM, also while playing, and master **volume**
 - **Loop** playback, zoom and full screen
 - **Keyboard shortcuts**: Space (play/pause), ←/→ (previous/next measure), ↑/↓ (zoom), F (back to start), L (loop), M (mixer)
@@ -56,7 +56,7 @@ Instrument samples are downloaded by the browser from `gleitz.github.io` (the pu
 - Il cursore, il contatore delle battute e il tempo trascorso seguono ciò che senti
 
 ### Strumenti per lo studio
-- **Mixer**: suona, isola (solo) o silenzia ogni strumento della partitura; la pagina mostra solo le parti che senti
+- **Mixer**: suona, isola (solo) o silenzia ogni strumento della partitura, e nascondi o mostra ogni parte sulla pagina
 - **Tempo** da 20 a 300 BPM, anche durante l'esecuzione, e **volume** generale
 - **Ripetizione continua**, zoom e schermo intero
 - **Scorciatoie da tastiera**: Spazio (play/pausa), ←/→ (battuta precedente/successiva), ↑/↓ (zoom), F (torna all'inizio), L (ripetizione), M (mixer)
@@ -71,7 +71,7 @@ Instrument samples are downloaded by the browser from `gleitz.github.io` (the pu
 I campioni degli strumenti vengono scaricati dal browser da `gleitz.github.io` (le soundfont pubbliche MIDI.js su GitHub Pages). Nessun contenuto delle partiture viene inviato all'esterno: si richiede solo il nome del file di campioni dello strumento.
 ]]></description>
 
-  <version>0.20.8</version>
+  <version>0.20.9</version>
   <licence>agpl</licence>
   <author mail="micheledimeo@gmail.com">Michele</author>
   <namespace>Scores</namespace>
@@ -83,9 +83,9 @@ I campioni degli strumenti vengono scaricati dal browser da `gleitz.github.io` (
   <bugs>https://github.com/micheledimeo/Scores/issues</bugs>
   <repository type="git">https://github.com/micheledimeo/Scores.git</repository>
 
-  <screenshot>https://raw.githubusercontent.com/micheledimeo/Scores/fdcc90c98934a67eb495ba6fc85f91400707a13b/project-files/screenshots/Scores%20-%200.png</screenshot>
-  <screenshot>https://raw.githubusercontent.com/micheledimeo/Scores/fdcc90c98934a67eb495ba6fc85f91400707a13b/project-files/screenshots/Scores%20-%201.png</screenshot>
-  <screenshot>https://raw.githubusercontent.com/micheledimeo/Scores/fdcc90c98934a67eb495ba6fc85f91400707a13b/project-files/screenshots/Scores%20-%202.png</screenshot>
+  <screenshot>https://raw.githubusercontent.com/micheledimeo/Scores/main/project-files/screenshots/scores-0.20.9-1.png</screenshot>
+  <screenshot>https://raw.githubusercontent.com/micheledimeo/Scores/main/project-files/screenshots/scores-0.20.9-2.png</screenshot>
+  <screenshot>https://raw.githubusercontent.com/micheledimeo/Scores/main/project-files/screenshots/scores-0.20.9-3.png</screenshot>
 
   <dependencies>
     <php min-version="8.1" max-version="8.5" />

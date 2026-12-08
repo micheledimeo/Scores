@@ -102,8 +102,11 @@ OC.L10N.register(
     "Zoom in" : "Inzoomen",
     "Zoom out" : "Uitzoomen",
     "Library" : "Bibliotheek",
-    "The score shows only the parts you hear: a part in Mute disappears from the page, and while a part is in Solo only the soloed parts are shown. The page is laid out again at once, also while playing. Switch Mute or Solo off to see the part again; if every part is silenced, the whole score is shown." : "De partituur toont alleen de partijen die je hoort: een gedempte partij verdwijnt van de pagina en zolang een partij op Solo staat, worden alleen de solopartijen getoond. De pagina wordt meteen opnieuw opgemaakt, ook tijdens het afspelen. Zet Dempen of Solo uit om de partij weer te zien; zijn alle partijen gedempt, dan wordt de hele partituur getoond.",
     "This file was saved with MuseScore 4. Ask your administrator to install MuseScore on the server, or export the score as MusicXML." : "Dit bestand is opgeslagen met MuseScore 4. Vraag je beheerder om MuseScore op de server te installeren, of exporteer de partituur als MusicXML.",
-    "Files saved with MuseScore 4 are converted on the server instead: this needs MuseScore installed there by your administrator. Without it, export the score from MuseScore as MusicXML." : "Bestanden die met MuseScore 4 zijn opgeslagen, worden op de server geconverteerd: daarvoor moet je beheerder MuseScore daar installeren. Zonder MuseScore exporteer je de partituur vanuit MuseScore als MusicXML."
+    "Files saved with MuseScore 4 are converted on the server instead: this needs MuseScore installed there by your administrator. Without it, export the score from MuseScore as MusicXML." : "Bestanden die met MuseScore 4 zijn opgeslagen, worden op de server geconverteerd: daarvoor moet je beheerder MuseScore daar installeren. Zonder MuseScore exporteer je de partituur vanuit MuseScore als MusicXML.",
+    "Use the eye button after Mute to hide a part from the page or to show it again: the score is laid out again at once, also while playing. Solo and Mute change only what you hear. If every part is hidden, the whole score is shown." : "Gebruik de oogknop na Dempen om een partij op de pagina te verbergen of weer te tonen: de partituur wordt meteen opnieuw opgemaakt, ook tijdens het afspelen. Solo en Dempen veranderen alleen wat je hoort. Zijn alle partijen verborgen, dan wordt de hele partituur getoond.",
+    "Show in the score: {part}" : "Tonen in de partituur: {part}",
+    "Hide this part from the score" : "Deze partij in de partituur verbergen",
+    "Show this part in the score" : "Deze partij in de partituur tonen"
 },
 "nplurals=2; plural=(n != 1);");

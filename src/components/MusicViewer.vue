@@ -186,7 +186,7 @@
 					v-for="(channel, idx) in mixerChannels"
 					:key="channel.index"
 					class="mixer__part"
-					:class="{ 'is-silent': !isAudible(channel) }">
+					:class="{ 'is-silent': !isAudible(channel), 'is-hidden': !channel.visible }">
 					<span class="mixer__name" :title="channel.name">{{ channel.name || t('scores', 'Part {number}', { number: idx + 1 }) }}</span>
 					<NcButton
 						:variant="channel.state === 'solo' ? 'primary' : 'tertiary'"
@@ -208,6 +208,18 @@
 						@click="toggleMute(idx)">
 						<template #icon>
 							<VolumeOff :size="18" />
+						</template>
+					</NcButton>
+					<NcButton
+						:variant="channel.visible ? 'tertiary' : 'secondary'"
+						:disabled="!isLoaded || isInitializing"
+						:aria-label="t('scores', 'Show in the score: {part}', { part: channel.name || idx + 1 })"
+						:aria-pressed="channel.visible ? 'true' : 'false'"
+						:title="channel.visible ? t('scores', 'Hide this part from the score') : t('scores', 'Show this part in the score')"
+						@click="toggleVisible(idx)">
+						<template #icon>
+							<Eye v-if="channel.visible" :size="18" />
+							<EyeOff v-else :size="18" />
 						</template>
 					</NcButton>
 				</div>
@@ -315,6 +327,8 @@ import Headphones from 'vue-material-design-icons/Headphones.vue'
 import MenuOpen from 'vue-material-design-icons/MenuOpen.vue'
 import { emit as emitEvent, subscribe, unsubscribe } from '@nextcloud/event-bus'
 import VolumeOff from 'vue-material-design-icons/VolumeOff.vue'
+import Eye from 'vue-material-design-icons/Eye.vue'
+import EyeOff from 'vue-material-design-icons/EyeOff.vue'
 import VolumeHigh from 'vue-material-design-icons/VolumeHigh.vue'
 import Keyboard from 'vue-material-design-icons/Keyboard.vue'
 import PlayCircleOutline from 'vue-material-design-icons/PlayCircleOutline.vue'
@@ -362,6 +376,8 @@ export default {
 		Headphones,
 		MenuOpen,
 		VolumeOff,
+		Eye,
+		EyeOff,
 		VolumeHigh,
 		Keyboard,
 		PlayCircleOutline,
@@ -619,7 +635,7 @@ export default {
 
 				mixerChannels.value = timeline.parts
 					.filter(part => part.notes.size > 0)
-					.map(part => ({ index: part.index, name: part.name, state: InstrumentState.PLAY }))
+					.map(part => ({ index: part.index, name: part.name, state: InstrumentState.PLAY, visible: true }))
 
 				await player.prepare((done, total) => {
 					if (total) addDebugInfo(`Samples ${done}/${total}`)
@@ -804,7 +820,6 @@ export default {
 				state: c.state === InstrumentState.SOLO ? InstrumentState.PLAY : InstrumentState.SOLO,
 			})
 			applyMixer()
-			scheduleVisibleParts()
 		}
 
 		/** Mute: silence a part, e.g. to play it yourself over the others */
@@ -814,7 +829,6 @@ export default {
 				state: c.state === InstrumentState.MUTE ? InstrumentState.PLAY : InstrumentState.MUTE,
 			})
 			applyMixer()
-			scheduleVisibleParts()
 		}
 
 		const isAudible = (channel) => {
@@ -822,21 +836,27 @@ export default {
 			return soloActive ? channel.state === InstrumentState.SOLO : channel.state !== InstrumentState.MUTE
 		}
 
+		/** Eye button: show or hide a part on the page (independent of what you hear) */
+		const toggleVisible = (arrayIndex) => {
+			mixerChannels.value = mixerChannels.value.map((c, i) => i !== arrayIndex ? c : { ...c, visible: !c.visible })
+			scheduleVisibleParts()
+		}
+
 		/**
-		 * The score shows only the parts you hear: muted parts (or, with a Solo, the parts not
-		 * soloed) are hidden and the page is laid out again. If no part would be left, the whole
-		 * score is shown. Instruments are matched by index (timeline parts = Sheet.Instruments). Returns true when the visibility changed and a render is needed.
+		 * The page shows the parts whose eye is on; the others are hidden and the page is laid out
+		 * again. If every part is hidden, the whole score is shown. Instruments are matched by
+		 * index (timeline parts = Sheet.Instruments). Returns true when the visibility changed and a render is needed.
 		 */
 		const applyVisibleParts = () => {
 			const instruments = osmd.value?.Sheet?.Instruments
 			if (!instruments) return false
-			const audible = new Set(mixerChannels.value.filter(c => isAudible(c)).map(c => c.index))
+			const shown = new Set(mixerChannels.value.filter(c => c.visible).map(c => c.index))
 			// nothing hidden, or nothing left to show: the whole score, as written
-			const showAll = audible.size === 0 || audible.size === mixerChannels.value.length
+			const showAll = shown.size === 0 || shown.size === mixerChannels.value.length
 			let changed = false
 			instruments.forEach((instrument, index) => {
 				// while parts are hidden, empty staves (parts with no notes, not in the mixer) go too
-				const visible = showAll || audible.has(index)
+				const visible = showAll || shown.has(index)
 				if (instrument.Visible !== visible) {
 					instrument.Visible = visible
 					changed = true
@@ -1097,6 +1117,7 @@ export default {
 			toggleMixer,
 			toggleSolo,
 			toggleMute,
+			toggleVisible,
 			isAudible,
 			scoreName,
 			formatLabel,
@@ -1353,6 +1374,11 @@ export default {
 	color: var(--color-main-text);
 }
 
+.mixer__part.is-hidden .mixer__name {
+	font-style: italic;
+	opacity: 0.7;
+}
+
 .mixer__part.is-silent .mixer__name {
 	color: var(--color-text-maxcontrast);
 	text-decoration: line-through;
@@ -1580,7 +1606,7 @@ export default {
 	/* phones: one part per row, icons aligned in a column after the longest name */
 	.mixer {
 		display: grid;
-		grid-template-columns: minmax(0, max-content) auto auto;
+		grid-template-columns: minmax(0, max-content) auto auto auto;
 		justify-content: start;
 		align-items: center;
 		gap: 0;

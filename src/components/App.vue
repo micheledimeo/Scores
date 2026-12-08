@@ -314,7 +314,7 @@
 
 							<h4>{{ t('scores', 'Adjusting Playback') }}</h4>
 							<p>{{ t('scores', 'Playback starts at the tempo written in the score and follows its tempo changes, repeats and dynamics. Change the BPM (20 to 300) to practise at your own pace, also while playing, and set the overall loudness in the Volume field. Open the mixer to hear only some parts (Solo) or to silence a part and play it yourself (Mute).') }}</p>
-							<p>{{ t('scores', 'The score shows only the parts you hear: a part in Mute disappears from the page, and while a part is in Solo only the soloed parts are shown. The page is laid out again at once, also while playing. Switch Mute or Solo off to see the part again; if every part is silenced, the whole score is shown.') }}</p>
+							<p>{{ t('scores', 'Use the eye button after Mute to hide a part from the page or to show it again: the score is laid out again at once, also while playing. Solo and Mute change only what you hear. If every part is hidden, the whole score is shown.') }}</p>
 
 							<h4>{{ t('scores', 'Navigation and Viewing') }}</h4>
 							<p>{{ t('scores', 'Use the arrow keys to move through your score: left and right jump between measures, up and down zoom in and out. The zoom and full screen buttons are on the right of the playback bar.') }}</p>
