@@ -5,6 +5,10 @@ All notable changes to the Scores app will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.25.1
+
+- The favorites star is now on the right of the search field.
+
 ## 0.25.0
 
 - Voices: when two or more voices share a staff, the mixer shows a row for each voice under its part, with its own Solo, Mute and eye buttons, to hear or read a single voice.

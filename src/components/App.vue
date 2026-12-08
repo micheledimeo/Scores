@@ -4,16 +4,6 @@
 			<!-- Search box in header with counter -->
 			<template #search>
 				<div class="search-box-wrapper">
-					<NcButton type="tertiary"
-						:aria-label="favoritesOnly ? t('scores', 'Show all scores') : t('scores', 'Show only favorites')"
-						:title="favoritesOnly ? t('scores', 'Show all scores') : t('scores', 'Show only favorites')"
-						:class="['favorites-filter-btn', { 'is-active': favoritesOnly }]"
-						@click="toggleFavoritesFilter">
-						<template #icon>
-							<Star v-if="favoritesOnly" :size="20" />
-							<StarOutline v-else :size="20" />
-						</template>
-					</NcButton>
 					<NcTextField
 						v-model="searchQuery"
 						:label="t('scores', 'Search scores')"
@@ -25,6 +15,16 @@
 						<Magnify :size="20" />
 					</NcTextField>
 					<NcCounterBubble v-if="totalScoresCount > 0" :count="totalScoresCount" class="search-counter-overlay" />
+					<NcButton type="tertiary"
+						:aria-label="favoritesOnly ? t('scores', 'Show all scores') : t('scores', 'Show only favorites')"
+						:title="favoritesOnly ? t('scores', 'Show all scores') : t('scores', 'Show only favorites')"
+						:class="['favorites-filter-btn', { 'is-active': favoritesOnly }]"
+						@click="toggleFavoritesFilter">
+						<template #icon>
+							<Star v-if="favoritesOnly" :size="20" />
+							<StarOutline v-else :size="20" />
+						</template>
+					</NcButton>
 				</div>
 			</template>
 
@@ -1031,7 +1031,8 @@ export default {
 /* Counter overlay - centered in the space between search box and hamburger menu */
 .search-counter-overlay {
 	position: absolute;
-	right: 22px; /* Centered between search box end and hamburger icon (44px / 2) */
+	/* inside the end of the search field, before the favorites star (34 px + 2 px gap) */
+	right: 58px;
 	top: 50%;
 	transform: translateY(-50%);
 	pointer-events: none;
