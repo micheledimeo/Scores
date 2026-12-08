@@ -131,6 +131,12 @@ OC.L10N.register(
     "Down a semitone" : "Un demi-ton plus bas",
     "Original key" : "Tonalité d'origine",
     "With a dark Nextcloud theme the score is drawn in light colours on a dark background. The eye button on the right of the playback bar opens the view options: the whole score on a single line that scrolls sideways, line breaks where the file has them, lyrics and chord symbols on or off, and transposition of the notation by semitones (what you hear does not change, useful to read a concert-pitch score on a B♭ or E♭ instrument)." : "Avec un thème sombre de Nextcloud, la partition est dessinée en couleurs claires sur fond sombre. Le bouton en forme d'œil à droite de la barre de lecture ouvre les options d'affichage : toute la partition sur une seule ligne qui défile latéralement, sauts de ligne comme dans le fichier, paroles et symboles d'accords affichés ou masqués, et transposition de la notation par demi-tons (le son ne change pas ; utile pour lire une partition en sons réels sur un instrument en si♭ ou mi♭).",
-    "_Transposition: {value} semitone_::_Transposition: {value} semitones_" : ["Transposition : {value} demi-ton", "Transposition : {value} demi-tons"]
+    "_Transposition: {value} semitone_::_Transposition: {value} semitones_" : ["Transposition : {value} demi-ton", "Transposition : {value} demi-tons"],
+    "Voice {number}" : "Voix {number}",
+    "Play only this voice of the part" : "Ne jouer que cette voix de la partie",
+    "Silence this voice" : "Couper cette voix",
+    "Hide this voice from the score" : "Masquer cette voix dans la partition",
+    "Show this voice in the score" : "Afficher cette voix dans la partition",
+    "When two or more voices share a staff (for example two players written on one staff), the mixer shows a row for each voice under its part, with its own Solo, Mute and eye buttons: you can hear or read just one voice." : "Quand deux voix ou plus partagent une portée (par exemple deux musiciens écrits sur la même), le mixeur affiche une ligne par voix sous sa partie, avec ses propres boutons Solo, Muet et œil : vous pouvez écouter ou lire une seule voix."
 },
 "nplurals=2; plural=(n > 1);");

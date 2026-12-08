@@ -239,9 +239,8 @@
 				class="mixer"
 				role="group"
 				:aria-label="t('scores', 'Mixer')">
+				<template v-for="(channel, idx) in mixerChannels" :key="channel.index">
 				<div
-					v-for="(channel, idx) in mixerChannels"
-					:key="channel.index"
 					class="mixer__part"
 					:class="{ 'is-silent': !isAudible(channel), 'is-hidden': !channel.visible }">
 					<span class="mixer__name" :title="channel.name">{{ channel.name || t('scores', 'Part {number}', { number: idx + 1 }) }}</span>
@@ -280,6 +279,48 @@
 						</template>
 					</NcButton>
 				</div>
+					<div
+						v-for="(v, vIdx) in channel.voices"
+						:key="channel.index + '-' + v.index"
+						class="mixer__part mixer__part--voice"
+						:class="{ 'is-silent': !isVoiceAudible(channel, v), 'is-hidden': !v.visible }">
+						<span class="mixer__name" :title="(channel.name || idx + 1) + ' – ' + t('scores', 'Voice {number}', { number: vIdx + 1 })">{{ t('scores', 'Voice {number}', { number: vIdx + 1 }) }}</span>
+						<NcButton
+							:variant="v.state === 'solo' ? 'primary' : 'tertiary'"
+							:disabled="!isLoaded || isInitializing"
+							:aria-label="t('scores', 'Solo: {part}', { part: (channel.name || idx + 1) + ' – ' + t('scores', 'Voice {number}', { number: vIdx + 1 }) })"
+							:aria-pressed="v.state === 'solo' ? 'true' : 'false'"
+							:title="t('scores', 'Play only this voice of the part')"
+							@click="toggleVoiceSolo(idx, vIdx)">
+							<template #icon>
+								<Headphones :size="18" />
+							</template>
+						</NcButton>
+						<NcButton
+							:variant="v.state === 'mute' ? 'error' : 'tertiary'"
+							:disabled="!isLoaded || isInitializing"
+							:aria-label="t('scores', 'Mute: {part}', { part: (channel.name || idx + 1) + ' – ' + t('scores', 'Voice {number}', { number: vIdx + 1 }) })"
+							:aria-pressed="v.state === 'mute' ? 'true' : 'false'"
+							:title="t('scores', 'Silence this voice')"
+							@click="toggleVoiceMute(idx, vIdx)">
+							<template #icon>
+								<VolumeOff :size="18" />
+							</template>
+						</NcButton>
+						<NcButton
+							:variant="v.visible ? 'tertiary' : 'secondary'"
+							:disabled="!isLoaded || isInitializing"
+							:aria-label="t('scores', 'Show in the score: {part}', { part: (channel.name || idx + 1) + ' – ' + t('scores', 'Voice {number}', { number: vIdx + 1 }) })"
+							:aria-pressed="v.visible ? 'true' : 'false'"
+							:title="v.visible ? t('scores', 'Hide this voice from the score') : t('scores', 'Show this voice in the score')"
+							@click="toggleVoiceVisible(idx, vIdx)">
+							<template #icon>
+								<Eye v-if="v.visible" :size="18" />
+								<EyeOff v-else :size="18" />
+							</template>
+						</NcButton>
+					</div>
+				</template>
 			</div>
 		</div>
 
@@ -768,7 +809,16 @@ export default {
 
 				mixerChannels.value = timeline.parts
 					.filter(part => part.notes.size > 0)
-					.map(part => ({ index: part.index, name: part.name, state: InstrumentState.PLAY, visible: true }))
+					.map(part => ({
+						index: part.index,
+						name: part.name,
+						state: InstrumentState.PLAY,
+						visible: true,
+						// a staff with two or more voices (e.g. two players on one staff): one mixer row each
+						voices: (part.voices ?? []).length > 1
+							? part.voices.map(v => ({ index: v.index, state: InstrumentState.PLAY, visible: true }))
+							: [],
+					}))
 
 				await player.prepare((done, total) => {
 					if (total) addDebugInfo(`Samples ${done}/${total}`)
@@ -962,7 +1012,38 @@ export default {
 			for (const channel of mixerChannels.value) {
 				const audible = soloActive ? channel.state === InstrumentState.SOLO : channel.state !== InstrumentState.MUTE
 				player.setPartGain(channel.index, audible ? 1 : 0)
+				// voices: a soloed voice silences the other voices of its part
+				const voiceSolo = channel.voices.some(v => v.state === InstrumentState.SOLO)
+				for (const v of channel.voices) {
+					const voiceAudible = voiceSolo ? v.state === InstrumentState.SOLO : v.state !== InstrumentState.MUTE
+					player.setVoiceGain(channel.index, v.index, voiceAudible ? 1 : 0)
+				}
 			}
+		}
+
+		/** Solo, Mute or eye of one voice of a part */
+		const updateVoice = (arrayIndex, voiceArrayIndex, change) => {
+			mixerChannels.value = mixerChannels.value.map((c, i) => i !== arrayIndex ? c : {
+				...c,
+				voices: c.voices.map((v, j) => j !== voiceArrayIndex ? v : { ...v, ...change(v) }),
+			})
+		}
+		const toggleVoiceSolo = (arrayIndex, voiceArrayIndex) => {
+			updateVoice(arrayIndex, voiceArrayIndex, v => ({ state: v.state === InstrumentState.SOLO ? InstrumentState.PLAY : InstrumentState.SOLO }))
+			applyMixer()
+		}
+		const toggleVoiceMute = (arrayIndex, voiceArrayIndex) => {
+			updateVoice(arrayIndex, voiceArrayIndex, v => ({ state: v.state === InstrumentState.MUTE ? InstrumentState.PLAY : InstrumentState.MUTE }))
+			applyMixer()
+		}
+		const toggleVoiceVisible = (arrayIndex, voiceArrayIndex) => {
+			updateVoice(arrayIndex, voiceArrayIndex, v => ({ visible: !v.visible }))
+			scheduleVisibleParts()
+		}
+		const isVoiceAudible = (channel, v) => {
+			if (!isAudible(channel)) return false
+			const voiceSolo = channel.voices.some(x => x.state === InstrumentState.SOLO)
+			return voiceSolo ? v.state === InstrumentState.SOLO : v.state !== InstrumentState.MUTE
 		}
 
 		/** Solo: only the soloed parts sound (several parts can be soloed together) */
@@ -1014,6 +1095,18 @@ export default {
 					changed = true
 				}
 			})
+			// voices of a part: those whose eye is off are hidden (all of them off: the whole part)
+			for (const channel of mixerChannels.value) {
+				const anyShown = channel.voices.some(v => v.visible)
+				for (const v of channel.voices) {
+					const voice = instruments[channel.index]?.Voices?.[v.index]
+					const visible = v.visible || !anyShown
+					if (voice && voice.Visible !== visible) {
+						voice.Visible = visible
+						changed = true
+					}
+				}
+			}
 			return changed
 		}
 
@@ -1530,6 +1623,10 @@ export default {
 			showLyrics,
 			showChords,
 			setShowLyrics,
+			toggleVoiceSolo,
+			toggleVoiceMute,
+			toggleVoiceVisible,
+			isVoiceAudible,
 			setShowChords,
 			singleLine,
 			breaksFromFile,
@@ -1848,6 +1945,12 @@ export default {
 	white-space: nowrap;
 	text-overflow: ellipsis;
 	color: var(--color-main-text);
+}
+
+.mixer__part--voice .mixer__name {
+	padding-inline-start: 12px;
+	border-inline-start: 2px solid var(--color-border-dark);
+	font-size: 0.92em;
 }
 
 .mixer__part.is-hidden .mixer__name {

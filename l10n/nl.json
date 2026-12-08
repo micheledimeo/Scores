@@ -133,7 +133,13 @@
         "_Transposition: {value} semitone_::_Transposition: {value} semitones_": [
             "Transpositie: {value} halve toon",
             "Transpositie: {value} halve tonen"
-        ]
+        ],
+        "Voice {number}": "Stem {number}",
+        "Play only this voice of the part": "Alleen deze stem van de partij afspelen",
+        "Silence this voice": "Deze stem dempen",
+        "Hide this voice from the score": "Deze stem in de partituur verbergen",
+        "Show this voice in the score": "Deze stem in de partituur tonen",
+        "When two or more voices share a staff (for example two players written on one staff), the mixer shows a row for each voice under its part, with its own Solo, Mute and eye buttons: you can hear or read just one voice.": "Als twee of meer stemmen een notenbalk delen (bijvoorbeeld twee spelers op één balk), toont de mixer onder de partij een regel per stem met eigen Solo-, Dempen- en oogknoppen: zo hoor of lees je één stem."
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }

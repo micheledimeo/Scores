@@ -101,7 +101,7 @@ export class ScorePlayer {
 			}
 			input.connect(mixer)
 			last.connect(this.masterGain)
-			return { input, mixer }
+			return { input, mixer, voices: new Map() }
 		})
 
 		this.tempoFactor = 1
@@ -290,6 +290,34 @@ export class ScorePlayer {
 	}
 
 	/**
+	 * Mixer gain of a voice (0 = muted), applied at once, also to sounding notes.
+	 *
+	 * @param {number} partIndex
+	 * @param {number} voiceIndex
+	 * @param {number} gain
+	 */
+	setVoiceGain(partIndex, voiceIndex, gain) {
+		const node = this.voiceInput(partIndex, voiceIndex)
+		if (!node) return
+		const now = this.context.currentTime
+		node.gain.cancelScheduledValues(now)
+		node.gain.setTargetAtTime(gain, now, 0.015)
+	}
+
+	/** Gain of one voice of a part (mixer: voice solo/mute), created on first use */
+	voiceInput(partIndex, voiceIndex = 0) {
+		const channel = this.channels[partIndex]
+		if (!channel) return null
+		let node = channel.voices.get(voiceIndex)
+		if (!node) {
+			node = this.context.createGain()
+			node.connect(channel.input)
+			channel.voices.set(voiceIndex, node)
+		}
+		return node
+	}
+
+	/**
 	 * Mixer gain of a part (0 = muted), applied at once, also to sounding notes.
 	 *
 	 * @param {number} partIndex
@@ -385,7 +413,7 @@ export class ScorePlayer {
 
 	startVoice(event, when) {
 		const part = this.timeline.parts[event.part]
-		const destination = this.channels[event.part].input
+		const destination = this.voiceInput(event.part, event.voice ?? 0)
 		const duration = event.duration / this.tempoFactor
 		let voice
 		if (part.isPercussion) {

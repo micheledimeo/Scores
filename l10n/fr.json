@@ -133,7 +133,13 @@
         "_Transposition: {value} semitone_::_Transposition: {value} semitones_": [
             "Transposition : {value} demi-ton",
             "Transposition : {value} demi-tons"
-        ]
+        ],
+        "Voice {number}": "Voix {number}",
+        "Play only this voice of the part": "Ne jouer que cette voix de la partie",
+        "Silence this voice": "Couper cette voix",
+        "Hide this voice from the score": "Masquer cette voix dans la partition",
+        "Show this voice in the score": "Afficher cette voix dans la partition",
+        "When two or more voices share a staff (for example two players written on one staff), the mixer shows a row for each voice under its part, with its own Solo, Mute and eye buttons: you can hear or read just one voice.": "Quand deux voix ou plus partagent une portée (par exemple deux musiciens écrits sur la même), le mixeur affiche une ligne par voix sous sa partie, avec ses propres boutons Solo, Muet et œil : vous pouvez écouter ou lire une seule voix."
     },
     "pluralForm": "nplurals=2; plural=(n > 1);"
 }

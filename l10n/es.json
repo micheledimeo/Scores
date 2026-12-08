@@ -133,7 +133,13 @@
         "_Transposition: {value} semitone_::_Transposition: {value} semitones_": [
             "Transposición: {value} semitono",
             "Transposición: {value} semitonos"
-        ]
+        ],
+        "Voice {number}": "Voz {number}",
+        "Play only this voice of the part": "Reproducir solo esta voz de la parte",
+        "Silence this voice": "Silenciar esta voz",
+        "Hide this voice from the score": "Ocultar esta voz en la partitura",
+        "Show this voice in the score": "Mostrar esta voz en la partitura",
+        "When two or more voices share a staff (for example two players written on one staff), the mixer shows a row for each voice under its part, with its own Solo, Mute and eye buttons: you can hear or read just one voice.": "Cuando dos o más voces comparten un pentagrama (por ejemplo, dos músicos escritos en el mismo), el mezclador muestra una fila por voz bajo su parte, con sus propios botones Solo, Silenciar y ojo: puedes escuchar o leer una sola voz."
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }

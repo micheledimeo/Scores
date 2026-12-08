@@ -131,6 +131,12 @@ OC.L10N.register(
     "Down a semitone" : "Een halve toon lager",
     "Original key" : "Oorspronkelijke toonsoort",
     "With a dark Nextcloud theme the score is drawn in light colours on a dark background. The eye button on the right of the playback bar opens the view options: the whole score on a single line that scrolls sideways, line breaks where the file has them, lyrics and chord symbols on or off, and transposition of the notation by semitones (what you hear does not change, useful to read a concert-pitch score on a B♭ or E♭ instrument)." : "Met een donker Nextcloud-thema wordt de partituur in lichte kleuren op een donkere achtergrond getekend. De oogknop rechts in de afspeelbalk opent de weergaveopties: de hele partituur op één regel die zijwaarts scrolt, regeleinden zoals in het bestand, songtekst en akkoordsymbolen aan of uit, en transpositie van de notatie in halve tonen (wat je hoort verandert niet; handig om een partituur in concertstemming te lezen op een Bes- of Es-instrument).",
-    "_Transposition: {value} semitone_::_Transposition: {value} semitones_" : ["Transpositie: {value} halve toon", "Transpositie: {value} halve tonen"]
+    "_Transposition: {value} semitone_::_Transposition: {value} semitones_" : ["Transpositie: {value} halve toon", "Transpositie: {value} halve tonen"],
+    "Voice {number}" : "Stem {number}",
+    "Play only this voice of the part" : "Alleen deze stem van de partij afspelen",
+    "Silence this voice" : "Deze stem dempen",
+    "Hide this voice from the score" : "Deze stem in de partituur verbergen",
+    "Show this voice in the score" : "Deze stem in de partituur tonen",
+    "When two or more voices share a staff (for example two players written on one staff), the mixer shows a row for each voice under its part, with its own Solo, Mute and eye buttons: you can hear or read just one voice." : "Als twee of meer stemmen een notenbalk delen (bijvoorbeeld twee spelers op één balk), toont de mixer onder de partij een regel per stem met eigen Solo-, Dempen- en oogknoppen: zo hoor of lees je één stem."
 },
 "nplurals=2; plural=(n != 1);");

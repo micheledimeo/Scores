@@ -131,6 +131,12 @@ OC.L10N.register(
     "Down a semitone" : "Einen Halbton tiefer",
     "Original key" : "Originaltonart",
     "With a dark Nextcloud theme the score is drawn in light colours on a dark background. The eye button on the right of the playback bar opens the view options: the whole score on a single line that scrolls sideways, line breaks where the file has them, lyrics and chord symbols on or off, and transposition of the notation by semitones (what you hear does not change, useful to read a concert-pitch score on a B♭ or E♭ instrument)." : "Mit einem dunklen Nextcloud-Design wird die Partitur in hellen Farben auf dunklem Hintergrund dargestellt. Die Augen-Taste rechts in der Wiedergabeleiste öffnet die Ansichtsoptionen: die ganze Partitur in einer Zeile, die seitlich scrollt, Zeilenumbrüche wie in der Datei, Liedtext und Akkordsymbole ein oder aus und die Transposition der Notation in Halbtönen (der Klang ändert sich nicht; nützlich, um eine Partitur in klingender Notation auf einem B- oder Es-Instrument zu lesen).",
-    "_Transposition: {value} semitone_::_Transposition: {value} semitones_" : ["Transposition: {value} Halbton", "Transposition: {value} Halbtöne"]
+    "_Transposition: {value} semitone_::_Transposition: {value} semitones_" : ["Transposition: {value} Halbton", "Transposition: {value} Halbtöne"],
+    "Voice {number}" : "Stimme {number}",
+    "Play only this voice of the part" : "Nur diese Stimme der Partie abspielen",
+    "Silence this voice" : "Diese Stimme stummschalten",
+    "Hide this voice from the score" : "Diese Stimme in der Partitur ausblenden",
+    "Show this voice in the score" : "Diese Stimme in der Partitur anzeigen",
+    "When two or more voices share a staff (for example two players written on one staff), the mixer shows a row for each voice under its part, with its own Solo, Mute and eye buttons: you can hear or read just one voice." : "Teilen sich zwei oder mehr Stimmen ein System (zum Beispiel zwei Spieler auf einer Notenzeile), zeigt der Mixer unter der Partie eine Zeile pro Stimme mit eigenen Solo-, Stumm- und Augen-Tasten: So kannst du nur eine Stimme hören oder lesen."
 },
 "nplurals=2; plural=(n != 1);");

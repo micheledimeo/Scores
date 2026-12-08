@@ -209,6 +209,7 @@ export function buildTimeline(sheet, iterator) {
 			}
 
 			const part = parts[partIndex.get(instrument)]
+			const voiceIndex = voiceIndexOf(instrument, voice)
 			const staffIndex = staff?.idInMusicSheet ?? 0
 			const state = stateOf(staffState, staffIndex)
 			const arpeggio = !!entry.Arpeggio
@@ -253,6 +254,7 @@ export function buildTimeline(sheet, iterator) {
 						legato: !tie && lengthFactor >= 1 && isSlurredToNext(note),
 						delay: arpeggio ? chordIndex * ARPEGGIO_SPREAD : 0,
 						part: part.index,
+						voice: voiceIndex,
 						midi,
 						velocity: clamp(Math.round(h > 0 ? velocity * 0.85 : velocity), 1, 127),
 					}
@@ -260,6 +262,7 @@ export function buildTimeline(sheet, iterator) {
 					if (tie && hits.count === 1) openTies.set(tie, entryNote)
 				}
 				part.notes.add(midi)
+				part.voicesUsed.add(voiceIndex)
 			})
 		}
 
@@ -274,11 +277,14 @@ export function buildTimeline(sheet, iterator) {
 					const midi = noteToMidi(note, instrument, part)
 					if (midi === null) continue
 					part.notes.add(midi)
+					const voiceIndex = voiceIndexOf(instrument, entry.ParentVoice)
+					part.voicesUsed.add(voiceIndex)
 					pending.push({
 						grace: true,
 						graceIndex: graces.length - i,
 						startWhole: enrolled,
 						part: part.index,
+						voice: voiceIndex,
 						midi,
 						velocity: clamp(Math.round(velocityAt(state, enrolled) * 0.9), 1, 127),
 					})
@@ -317,7 +323,7 @@ export function buildTimeline(sheet, iterator) {
 		if (n.grace) {
 			const beat = wholeSeconds(stepAt(steps, n.startWhole).qpm) / 4
 			const graceLength = Math.min(0.07, beat / 4)
-			events.push({ time: Math.max(0, start - n.graceIndex * graceLength), duration: graceLength, part: n.part, midi: n.midi, velocity: n.velocity })
+			events.push({ time: Math.max(0, start - n.graceIndex * graceLength), duration: graceLength, part: n.part, voice: n.voice, midi: n.midi, velocity: n.velocity })
 			continue
 		}
 		const end = secondsAt(n.startWhole + n.lengthWhole)
@@ -327,6 +333,7 @@ export function buildTimeline(sheet, iterator) {
 			time: start + n.delay,
 			duration: Math.max(MIN_NOTE_SECONDS, duration - n.delay),
 			part: n.part,
+			voice: n.voice,
 			midi: n.midi,
 			velocity: n.velocity,
 		})
@@ -336,6 +343,12 @@ export function buildTimeline(sheet, iterator) {
 	const lastEnd = events.reduce((max, e) => Math.max(max, e.time + e.duration), 0)
 	const duration = Math.max(lastEnd, lastStep ? lastStep.time : 0)
 	const initialQpm = steps[0]?.qpm ?? DEFAULT_QPM
+
+	// voices of each part that have notes, in the order of the instrument's voices
+	for (const part of parts) {
+		part.voices = [...part.voicesUsed].sort((a, b) => a - b).map(index => ({ index }))
+		delete part.voicesUsed
+	}
 
 	// drop helper fields not needed at playback
 	const cleanSteps = steps.map(s => ({ time: s.time, enrolled: s.enrolled, measureIndex: s.measureIndex, qpm: s.qpm }))
@@ -380,7 +393,14 @@ function describePart(instrument, index) {
 		volume: clamp(rawVolume, 0, 1),
 		pan: clamp(rawPan, -1, 1),
 		notes: new Set(),
+		voicesUsed: new Set(), // indexes in instrument.Voices of the voices that have notes
 	}
+}
+
+/** Position of a voice in its instrument's voice list (0 when unknown) */
+function voiceIndexOf(instrument, voice) {
+	const index = instrument?.Voices?.indexOf(voice) ?? -1
+	return index >= 0 ? index : 0
 }
 
 /**

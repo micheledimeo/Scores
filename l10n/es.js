@@ -131,6 +131,12 @@ OC.L10N.register(
     "Down a semitone" : "Un semitono abajo",
     "Original key" : "Tonalidad original",
     "With a dark Nextcloud theme the score is drawn in light colours on a dark background. The eye button on the right of the playback bar opens the view options: the whole score on a single line that scrolls sideways, line breaks where the file has them, lyrics and chord symbols on or off, and transposition of the notation by semitones (what you hear does not change, useful to read a concert-pitch score on a B♭ or E♭ instrument)." : "Con un tema oscuro de Nextcloud, la partitura se dibuja en colores claros sobre fondo oscuro. El botón del ojo a la derecha de la barra de reproducción abre las opciones de visualización: toda la partitura en una sola línea que se desplaza de lado, saltos de línea como en el archivo, letra y cifrados de acordes visibles u ocultos, y transposición de la notación por semitonos (lo que se oye no cambia; útil para leer una partitura en sonidos reales con un instrumento en Si♭ o Mi♭).",
-    "_Transposition: {value} semitone_::_Transposition: {value} semitones_" : ["Transposición: {value} semitono", "Transposición: {value} semitonos"]
+    "_Transposition: {value} semitone_::_Transposition: {value} semitones_" : ["Transposición: {value} semitono", "Transposición: {value} semitonos"],
+    "Voice {number}" : "Voz {number}",
+    "Play only this voice of the part" : "Reproducir solo esta voz de la parte",
+    "Silence this voice" : "Silenciar esta voz",
+    "Hide this voice from the score" : "Ocultar esta voz en la partitura",
+    "Show this voice in the score" : "Mostrar esta voz en la partitura",
+    "When two or more voices share a staff (for example two players written on one staff), the mixer shows a row for each voice under its part, with its own Solo, Mute and eye buttons: you can hear or read just one voice." : "Cuando dos o más voces comparten un pentagrama (por ejemplo, dos músicos escritos en el mismo), el mezclador muestra una fila por voz bajo su parte, con sus propios botones Solo, Silenciar y ojo: puedes escuchar o leer una sola voz."
 },
 "nplurals=2; plural=(n != 1);");

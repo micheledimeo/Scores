@@ -131,6 +131,12 @@ OC.L10N.register(
     "Down a semitone" : "Giù di un semitono",
     "Original key" : "Tonalità originale",
     "With a dark Nextcloud theme the score is drawn in light colours on a dark background. The eye button on the right of the playback bar opens the view options: the whole score on a single line that scrolls sideways, line breaks where the file has them, lyrics and chord symbols on or off, and transposition of the notation by semitones (what you hear does not change, useful to read a concert-pitch score on a B♭ or E♭ instrument)." : "Con un tema scuro di Nextcloud lo spartito è disegnato in colori chiari su sfondo scuro. Il pulsante a forma di occhio a destra della barra di riproduzione apre le opzioni di visualizzazione: tutto lo spartito su una riga unica che scorre di lato, a capo come nel file, testo e sigle degli accordi visibili o nascosti, e trasposizione della notazione per semitoni (il suono non cambia: utile per leggere uno spartito in suoni reali con uno strumento in Si♭ o Mi♭).",
-    "_Transposition: {value} semitone_::_Transposition: {value} semitones_" : ["Trasposizione: {value} semitono", "Trasposizione: {value} semitoni"]
+    "_Transposition: {value} semitone_::_Transposition: {value} semitones_" : ["Trasposizione: {value} semitono", "Trasposizione: {value} semitoni"],
+    "Voice {number}" : "Voce {number}",
+    "Play only this voice of the part" : "Suona solo questa voce della parte",
+    "Silence this voice" : "Silenzia questa voce",
+    "Hide this voice from the score" : "Nascondi questa voce dallo spartito",
+    "Show this voice in the score" : "Mostra questa voce nello spartito",
+    "When two or more voices share a staff (for example two players written on one staff), the mixer shows a row for each voice under its part, with its own Solo, Mute and eye buttons: you can hear or read just one voice." : "Quando due o più voci condividono un rigo (per esempio due musicisti scritti sullo stesso rigo), il mixer mostra sotto la parte una riga per ogni voce, con i suoi pulsanti Solo, Muto e occhio: puoi ascoltare o leggere una voce sola."
 },
 "nplurals=2; plural=(n != 1);");
