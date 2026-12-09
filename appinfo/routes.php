@@ -23,6 +23,9 @@ return [
         ['name' => 'api#getFile', 'url' => '/api/file/{fileId}', 'verb' => 'GET'],
         // MuseScore 4 files converted on the server (needs MuseScore configured by the admin)
         ['name' => 'api#convertMuseScore', 'url' => '/api/convert/{fileId}', 'verb' => 'GET'],
+        // MusicXML converted in the browser (MuseScore 1–3, Guitar Pro), kept per user for the next opening
+        ['name' => 'api#getCachedConversion', 'url' => '/api/convert/{fileId}/cache', 'verb' => 'GET'],
+        ['name' => 'api#putCachedConversion', 'url' => '/api/convert/{fileId}/cache', 'verb' => 'PUT'],
         ['name' => 'api#listFiles', 'url' => '/api/files', 'verb' => 'GET'],
 
         // Per-user favorites (list of file ids)

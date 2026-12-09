@@ -8,14 +8,18 @@
 
   <id>scores</id>
   <name>Scores</name>
-  <summary>View and play MusicXML and MuseScore scores</summary>
-  <summary lang="it">Visualizza e ascolta partiture MusicXML e MuseScore</summary>
+  <summary>View and play MusicXML, MuseScore and Guitar Pro scores</summary>
+  <summary lang="it">Visualizza e ascolta partiture MusicXML, MuseScore e Guitar Pro</summary>
   <description><![CDATA[**Scores** turns your Nextcloud into a sheet music library. It finds the scores in your files, displays them with engraving-quality notation (OpenSheetMusicDisplay) and plays them back with real instrument sounds, while a cursor follows the music. Ideal for bands, choirs, orchestras and music students who keep their parts in Nextcloud.
 
-### Supported formats
-- **MusicXML**: `.musicxml`, `.xml`, `.mxml`, exported by almost every notation program (MuseScore, Finale, Sibelius, Dorico, Noteflight, flat.io…)
-- **Compressed MusicXML**: `.mxl`
-- **MuseScore**: `.mscz`, `.mscx`, converted to MusicXML in the browser when opened (the first file takes a few seconds longer while the converter loads). Files saved with MuseScore 4 are converted on the server, if the administrator has installed MuseScore there and set its path with `occ config:app:set scores musescore_path --value=/path/to/mscore`
+### Reads the scores of almost every notation program
+No need to export or convert anything by hand: Scores opens the files as you saved them.
+- **MusicXML** — `.musicxml`, `.xml`, `.mxml` and compressed `.mxl`: the exchange format of MuseScore, Finale, Sibelius, Dorico, Notion, Capella, Noteflight, flat.io and many more
+- **MuseScore 1, 2, 3 and 4** — `.mscz`, `.mscx`
+- **Guitar Pro 3 to 7** — `.gp`, `.gp3`, `.gp4`, `.gp5`, `.gtp`
+- **Power Tab** — `.ptb`
+
+MuseScore, Guitar Pro and Power Tab files are converted to MusicXML in the browser when first opened (the converter takes a few seconds to load the first time); the result is kept on the server, so the next opening is immediate. Files saved with MuseScore 4 are converted on the server, if the administrator has installed MuseScore there and set its path with `occ config:app:set scores musescore_path --value=/path/to/mscore`.
 
 ### Playback
 - Starts at the tempo written in the score and follows tempo changes, *rit.*/*accel.* and fermatas
@@ -23,29 +27,47 @@
 - Transposing instruments sound at concert pitch (trumpet and clarinet in B♭, alto sax in E♭, horn in F…)
 - Dynamics and hairpins, articulations (staccato, accent, tenuto, marcato…), ties, grace notes, arpeggios and tremolos
 - Real instrument samples (General MIDI, MusyngKite soundfont): only the notes the score uses are downloaded; percussion is played by a synthesized drum kit
-- The cursor, the measure counter and the time follow what you hear
+- The cursor, the measure counter and the time follow what you hear, and the page scrolls with the music
+- Click any measure to start playing from there
 
 ### Practice tools
-- **Mixer**: play, solo or mute each instrument of the score, and hide or show each part on the page
+- **Metronome** clicks while playing, and a **count-in** measure before the music starts
+- **Section loop**: click the first and last measure of a passage to highlight it and repeat it seamlessly
+- **Speed trainer**: each repeat is 5% faster, up to the written tempo
+- **Mixer**: solo, mute, volume and show/hide for each instrument; **My part** puts one part in front and the others softer
+- **Voices**: when two or more voices share a staff, each voice gets its own solo, mute and show/hide buttons
+- **Starting note**: play the next note of any part to find your pitch, even when the part is muted
 - **Tempo** from 20 to 300 BPM, also while playing, and master **volume**
-- **Loop** playback, zoom and full screen
-- **Keyboard shortcuts**: Space (play/pause), ←/→ (previous/next measure), ↑/↓ (zoom), F (back to start), L (loop), M (mixer)
+- **Loop** playback, zoom (also with two fingers on phones and tablets) and full screen; the screen stays on while playing
+- **Keyboard shortcuts**: Space (play/pause), ←/→ (previous/next measure), ↑/↓ (zoom), F (back to start), L (loop), M (mixer), Esc (clear the section)
+
+### View options
+- Follows Nextcloud's light or dark theme: in a dark theme the score is drawn in light colours on a dark background
+- The whole score on a single line that scrolls sideways, or line breaks where the file has them
+- Short part names on the systems after the first one
+- Lyrics and chord symbols on or off
+- **Transposition** by semitones of the notation (key signatures and chord symbols follow), and optionally of the sound: for example, read a concert-pitch score on a B♭ or E♭ instrument
 
 ### Library
 - The sidebar lists the scores by folder, with real-time search across all scores and folders
+- **Favorites**: star your scores and show only your favorites with one click
 - Administrators can choose the folders to scan (paths relative to each user's home); without a setting all user files are scanned
 - Works on desktop and mobile, with a collapsible sidebar
 - Available in English, German, Spanish, French, Italian and Dutch
 
 ### Privacy note
-Instrument samples are downloaded by the browser from `gleitz.github.io` (the public MIDI.js soundfonts on GitHub Pages). No score content is sent anywhere: only the name of the instrument sample file is requested.
+Instrument samples are downloaded by the browser from `gleitz.github.io` (the public MIDI.js soundfonts on GitHub Pages), and the MuseScore/Guitar Pro converter (webmscore) from `cdn.jsdelivr.net`. No score content is sent anywhere outside your Nextcloud: only the names of these public files are requested.
 ]]></description>
   <description lang="it"><![CDATA[**Scores** trasforma il tuo Nextcloud in una biblioteca di spartiti: trova le partiture nei tuoi file, le mostra con una notazione di qualità tipografica (OpenSheetMusicDisplay) e le suona con suoni di strumenti reali, mentre un cursore segue la musica. Pensata per bande, cori, orchestre e studenti di musica che tengono le loro parti su Nextcloud.
 
-### Formati supportati
-- **MusicXML**: `.musicxml`, `.xml`, `.mxml`, esportato da quasi tutti i programmi di notazione (MuseScore, Finale, Sibelius, Dorico, Noteflight, flat.io…)
-- **MusicXML compresso**: `.mxl`
-- **MuseScore**: `.mscz`, `.mscx`, convertito in MusicXML nel browser all'apertura (il primo file richiede qualche secondo in più per caricare il convertitore). I file salvati con MuseScore 4 vengono convertiti sul server, se l'amministratore vi ha installato MuseScore e ne ha indicato il percorso con `occ config:app:set scores musescore_path --value=/percorso/di/mscore`
+### Legge gli spartiti di quasi tutti i programmi di notazione
+Non serve esportare né convertire nulla a mano: Scores apre i file così come li hai salvati.
+- **MusicXML** — `.musicxml`, `.xml`, `.mxml` e `.mxl` compresso: il formato di scambio di MuseScore, Finale, Sibelius, Dorico, Notion, Capella, Noteflight, flat.io e molti altri
+- **MuseScore 1, 2, 3 e 4** — `.mscz`, `.mscx`
+- **Guitar Pro dalla 3 alla 7** — `.gp`, `.gp3`, `.gp4`, `.gp5`, `.gtp`
+- **Power Tab** — `.ptb`
+
+I file MuseScore, Guitar Pro e Power Tab vengono convertiti in MusicXML nel browser alla prima apertura (la prima volta il convertitore richiede qualche secondo per caricarsi); il risultato resta sul server, così l'apertura successiva è immediata. I file salvati con MuseScore 4 vengono convertiti sul server, se l'amministratore vi ha installato MuseScore e ne ha indicato il percorso con `occ config:app:set scores musescore_path --value=/percorso/di/mscore`.
 
 ### Riproduzione
 - Parte dal tempo scritto nella partitura e ne segue i cambi, *rit.*/*accel.* e corone
@@ -53,25 +75,39 @@ Instrument samples are downloaded by the browser from `gleitz.github.io` (the pu
 - Gli strumenti traspositori suonano in suoni reali (tromba e clarinetto in Si♭, sax contralto in Mi♭, corno in Fa…)
 - Dinamiche e forcelle, articolazioni (staccato, accento, tenuto, marcato…), legature di valore, abbellimenti, arpeggi e tremoli
 - Campioni di strumenti reali (General MIDI, soundfont MusyngKite): si scaricano solo le note usate dalla partitura; le percussioni sono suonate da una batteria sintetizzata
-- Il cursore, il contatore delle battute e il tempo trascorso seguono ciò che senti
+- Il cursore, il contatore delle battute e il tempo trascorso seguono ciò che senti, e la pagina scorre con la musica
+- Clicca su una battuta per far partire la riproduzione da lì
 
 ### Strumenti per lo studio
-- **Mixer**: suona, isola (solo) o silenzia ogni strumento della partitura, e nascondi o mostra ogni parte sulla pagina
+- **Metronomo** durante la riproduzione e una **battuta d'attacco** prima che parta la musica
+- **Sezione**: clicca sulla prima e sull'ultima battuta di un passaggio per evidenziarlo e ripeterlo senza interruzioni
+- **Accelerazione progressiva**: ogni ripetizione è più veloce del 5%, fino al tempo scritto
+- **Mixer**: solo, muto, volume e mostra/nascondi per ogni strumento; **La mia parte** mette una parte in primo piano e le altre più piano
+- **Voci**: quando due o più voci condividono un rigo, ogni voce ha i suoi pulsanti solo, muto e mostra/nascondi
+- **Nota di partenza**: suona la nota successiva di una parte per trovare l'intonazione, anche se la parte è silenziata
 - **Tempo** da 20 a 300 BPM, anche durante l'esecuzione, e **volume** generale
-- **Ripetizione continua**, zoom e schermo intero
-- **Scorciatoie da tastiera**: Spazio (play/pausa), ←/→ (battuta precedente/successiva), ↑/↓ (zoom), F (torna all'inizio), L (ripetizione), M (mixer)
+- **Ripetizione continua**, zoom (anche con due dita su telefono e tablet) e schermo intero; lo schermo resta acceso mentre suona
+- **Scorciatoie da tastiera**: Spazio (play/pausa), ←/→ (battuta precedente/successiva), ↑/↓ (zoom), F (torna all'inizio), L (ripetizione), M (mixer), Esc (annulla la sezione)
+
+### Opzioni di visualizzazione
+- Segue il tema chiaro o scuro di Nextcloud: con il tema scuro lo spartito è disegnato in colori chiari su sfondo scuro
+- Tutto lo spartito su una riga unica che scorre di lato, oppure a capo come nel file
+- Nomi abbreviati delle parti dal secondo sistema in poi
+- Testo e sigle degli accordi visibili o nascosti
+- **Trasposizione** per semitoni della notazione (armature e sigle seguono) e, a scelta, anche del suono: per esempio per leggere uno spartito in suoni reali con uno strumento in Si♭ o Mi♭
 
 ### Biblioteca
 - La barra laterale elenca le partiture per cartella, con ricerca istantanea su tutte le partiture e cartelle
+- **Preferiti**: segna i tuoi spartiti con la stella e mostra solo i preferiti con un clic
 - Gli amministratori possono scegliere le cartelle da esaminare (percorsi relativi alla home di ciascun utente); senza impostazioni vengono esaminati tutti i file dell'utente
 - Funziona su computer e dispositivi mobili, con barra laterale richiudibile
 - Disponibile in inglese, tedesco, spagnolo, francese, italiano e olandese
 
 ### Nota sulla privacy
-I campioni degli strumenti vengono scaricati dal browser da `gleitz.github.io` (le soundfont pubbliche MIDI.js su GitHub Pages). Nessun contenuto delle partiture viene inviato all'esterno: si richiede solo il nome del file di campioni dello strumento.
+Il browser scarica i campioni degli strumenti da `gleitz.github.io` (le soundfont pubbliche MIDI.js su GitHub Pages) e il convertitore per MuseScore e Guitar Pro (webmscore) da `cdn.jsdelivr.net`. Nessun contenuto delle partiture esce dal tuo Nextcloud: si richiedono solo i nomi di questi file pubblici.
 ]]></description>
 
-  <version>0.25.3</version>
+  <version>0.26.0</version>
   <licence>agpl</licence>
   <author mail="micheledimeo@gmail.com">Michele</author>
   <namespace>Scores</namespace>

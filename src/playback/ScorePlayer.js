@@ -13,6 +13,10 @@
  * - The tempo can change while playing: the clock is re-anchored at the current position.
  * - A section can be repeated without a gap (setLoop): when the look-ahead reaches the end of the
  *   section, the clock is re-anchored at its start, so the next notes follow on the audio clock.
+ *   With the speed trainer each repetition is a little faster, up to the written tempo.
+ * - Metronome clicks on the timeline's beats, and a measure of clicks before the start (count-in).
+ * - The sound can be transposed by semitones (pitch shift); a part's next note can be played alone
+ *   (starting note), also when the part is muted.
  */
 
 import { SampleLibrary } from './SampleLibrary.js'
@@ -25,6 +29,8 @@ const ATTACK = 0.004 // seconds, avoids clicks at the start of a sample
 const RELEASE_TAU = 0.07 // time constant of the release after the note's end
 const RELEASE_TAIL = 0.45 // seconds a voice lives after its note end
 const STOP_TAU = 0.012 // fast release on pause/stop
+const SPEED_STEP = 0.05 // speed trainer: tempo factor added at each repetition of the section
+const STARTING_NOTE_SECONDS = 1.5
 
 const velocityGain = (velocity) => (velocity / 127) ** 2 // MIDI velocity -> amplitude (40 log10 law)
 
@@ -104,6 +110,17 @@ export class ScorePlayer {
 			return { input, mixer, voices: new Map() }
 		})
 
+		// metronome clicks: their own level, through the master volume
+		this.clickGain = context.createGain()
+		this.clickGain.gain.value = 0.5
+		this.clickGain.connect(this.masterGain)
+
+		this.metronome = false
+		this.beatIndex = 0
+		this.speedTrainer = false
+		this.speedTarget = 1 // the speed trainer stops at the written tempo
+		this.onTempoFactor = () => {}
+		this.pitchShift = 0 // semitones added to every pitched note
 		this.tempoFactor = 1
 		this.loop = null // { start, end } in score seconds, or null
 		this.anchors = [] // clock anchors, oldest first: the last one is the current (anchorScore, anchorContext)
@@ -167,12 +184,12 @@ export class ScorePlayer {
 	/** Score time (seconds at tempo factor 1) for an AudioContext time */
 	scoreTimeAt(contextTime) {
 		const anchor = this.anchorAt(contextTime)
-		return anchor.score + (contextTime - anchor.context) * this.tempoFactor
+		return anchor.score + (contextTime - anchor.context) * (anchor.factor ?? this.tempoFactor)
 	}
 
 	/** The clock anchor valid at an AudioContext time (a repeated section re-anchors it ahead of time) */
 	anchorAt(contextTime) {
-		let anchor = this.anchors[0] ?? { score: this.anchorScore, context: this.anchorContext }
+		let anchor = this.anchors[0] ?? { score: this.anchorScore, context: this.anchorContext, factor: this.tempoFactor }
 		for (const candidate of this.anchors) {
 			if (candidate.context <= contextTime) anchor = candidate
 		}
@@ -186,13 +203,13 @@ export class ScorePlayer {
 	}
 
 	/** Make (score, context) the current anchor of the clock */
-	setAnchor(score, context) {
+	setAnchor(score, context, factor = this.tempoFactor) {
 		this.anchorScore = score
 		this.anchorContext = context
 		const now = this.context.currentTime - 2
 		// keep one anchor from before now (the one in force) and everything after
 		const keep = this.anchors.findIndex(a => a.context > now)
-		this.anchors = (keep > 0 ? this.anchors.slice(keep - 1) : this.anchors).concat([{ score, context }])
+		this.anchors = (keep > 0 ? this.anchors.slice(keep - 1) : this.anchors).concat([{ score, context, factor }])
 	}
 
 	/**
@@ -217,7 +234,7 @@ export class ScorePlayer {
 	/**
 	 * @param {number} [fromStep] timeline step to start from (default: where it was paused)
 	 */
-	async play(fromStep = this.position) {
+	async play(fromStep = this.position, { countIn = false } = {}) {
 		if (this.playing) return
 		if (this.context.state !== 'running') await this.context.resume()
 		const steps = this.timeline.steps
@@ -225,12 +242,129 @@ export class ScorePlayer {
 		this.position = Math.min(Math.max(0, fromStep), steps.length - 1)
 		this.stepIndex = this.position
 		this.anchors = []
-		this.setAnchor(steps[this.position].time, this.context.currentTime + START_DELAY)
+		const startScore = steps[this.position].time
+		let delay = START_DELAY
+		if (countIn) delay += this.scheduleCountIn(startScore, this.context.currentTime + START_DELAY)
+		this.setAnchor(startScore, this.context.currentTime + delay)
 		this.eventIndex = lowerBound(this.timeline.events, this.anchorScore - 1e-6)
+		this.beatIndex = lowerBound(this.timeline.beats ?? [], this.anchorScore - 1e-6)
 		this.playing = true
 		this.schedule()
 		this.timer = setInterval(() => this.schedule(), TIMER_INTERVAL)
 		this.frame = requestAnimationFrame(() => this.tick())
+	}
+
+	/**
+	 * One measure of clicks before the music (the measure where it starts).
+	 *
+	 * @return {number} seconds the count-in lasts
+	 */
+	scheduleCountIn(startScore, at) {
+		const beats = this.timeline.beats ?? []
+		const i = Math.min(lowerBound(beats, startScore - 1e-6), Math.max(0, beats.length - 1))
+		const count = beats[i]?.count ?? 4
+		const step = this.timeline.steps[this.position]
+		let beatSeconds = beats[i + 1] && beats[i] ? beats[i + 1].time - beats[i].time : 0
+		if (!(beatSeconds > 0.05 && beatSeconds < 4)) beatSeconds = 60 / (step?.qpm || 120)
+		const length = beatSeconds / this.tempoFactor
+		for (let k = 0; k < count; k++) this.playClick(at + k * length, k === 0)
+		return count * length
+	}
+
+	/** Metronome clicks while playing */
+	setMetronome(on) {
+		this.metronome = !!on
+		if (this.playing) {
+			this.beatIndex = lowerBound(this.timeline.beats ?? [], this.scoreTimeAt(this.context.currentTime + LOOKAHEAD))
+		}
+	}
+
+	/** Speed trainer: each repetition of the section a little faster, up to the written tempo */
+	setSpeedTrainer(on) {
+		this.speedTrainer = !!on
+	}
+
+	/**
+	 * Transpose what is heard by semitones; loads the samples the shifted notes need.
+	 *
+	 * @param {number} semitones
+	 */
+	async setPitchShift(semitones) {
+		this.pitchShift = semitones | 0
+		const requests = this.timeline.parts
+			.filter(part => !part.isPercussion && part.notes.size)
+			.map(part => ({ program: part.program, notes: new Set([...part.notes].map(m => m + this.pitchShift).filter(m => m >= 0 && m <= 127 && !this.resolvedSamples.has(`${part.program}:${m}`))) }))
+			.filter(r => r.notes.size)
+		if (!requests.length) return
+		await this.samples.preload(requests)
+		for (const { program, notes } of requests) {
+			for (const midi of notes) this.resolvedSamples.set(`${program}:${midi}`, await this.samples.getSample(program, midi))
+		}
+	}
+
+	/**
+	 * Play the next note of a part alone, from a score time on (its first note when none follows):
+	 * heard also when the part is muted.
+	 *
+	 * @return {Promise<number|null>} the MIDI note played
+	 */
+	async playStartingNote(partIndex, fromScoreTime = 0) {
+		const part = this.timeline.parts[partIndex]
+		if (!part) return null
+		const events = this.timeline.events
+		const event = events.find(e => e.part === partIndex && e.time >= fromScoreTime - 1e-6) ?? events.find(e => e.part === partIndex)
+		if (!event) return null
+		if (this.context.state !== 'running') await this.context.resume()
+		const midi = part.isPercussion ? event.midi : event.midi + this.pitchShift
+		if (!part.isPercussion && !this.resolvedSamples.has(`${part.program}:${midi}`)) {
+			this.resolvedSamples.set(`${part.program}:${midi}`, await this.samples.getSample(part.program, midi))
+		}
+		// the part's balance, not its mixer state
+		const level = this.context.createGain()
+		level.gain.value = this.channels[partIndex]?.input.gain.value ?? 1
+		level.connect(this.masterGain)
+		const when = this.context.currentTime + 0.02
+		const sample = this.resolvedSamples.get(`${part.program}:${midi}`)
+		const voice = part.isPercussion
+			? this.drums.play(midi, when, 100, level, 0.5)
+			: sample
+				? this.playSample(sample, when, STARTING_NOTE_SECONDS, 100, level)
+				: this.playTone(midi, when, STARTING_NOTE_SECONDS, 100, level)
+		setTimeout(() => level.disconnect(), (STARTING_NOTE_SECONDS + 1) * 1000)
+		return voice ? midi : null
+	}
+
+	/** A short click (higher on the first beat of the measure) */
+	playClick(when, accent) {
+		const c = this.context
+		const osc = c.createOscillator()
+		const gain = c.createGain()
+		osc.type = 'square'
+		osc.frequency.value = accent ? 1760 : 1175
+		const amp = accent ? 0.35 : 0.22
+		gain.gain.setValueAtTime(0, when)
+		gain.gain.linearRampToValueAtTime(amp, when + 0.002)
+		gain.gain.setTargetAtTime(0, when + 0.004, 0.012)
+		osc.connect(gain).connect(this.clickGain)
+		osc.start(when)
+		const end = when + 0.1
+		osc.stop(end)
+		const voice = {
+			start: when,
+			end,
+			stop: (at) => {
+				gain.gain.cancelScheduledValues(at)
+				gain.gain.setTargetAtTime(0, at, STOP_TAU)
+				try {
+					osc.stop(at + 0.05)
+				} catch (e) {
+					// already stopped
+				}
+			},
+		}
+		this.voices.add(voice)
+		setTimeout(() => this.voices.delete(voice), Math.max(0, (end - c.currentTime) * 1000 + 50))
+		return voice
 	}
 
 	pause() {
@@ -251,7 +385,7 @@ export class ScorePlayer {
 		this.halt()
 		this.position = Math.min(Math.max(0, step), this.timeline.steps.length - 1)
 		this.stepIndex = this.position
-		if (wasPlaying) await this.play(this.position)
+		if (wasPlaying) await this.play(this.position, { countIn: false })
 	}
 
 	/**
@@ -279,6 +413,7 @@ export class ScorePlayer {
 		this.setAnchor(scoreNow, now)
 		this.tempoFactor = factor
 		this.eventIndex = lowerBound(this.timeline.events, scoreNow + 1e-6)
+		this.beatIndex = lowerBound(this.timeline.beats ?? [], scoreNow + 1e-6)
 		this.schedule()
 	}
 
@@ -357,22 +492,36 @@ export class ScorePlayer {
 	schedule() {
 		if (!this.updatePosition()) return
 		const events = this.timeline.events
+		const beats = this.timeline.beats ?? []
 		const horizon = this.context.currentTime + LOOKAHEAD
 		for (;;) {
 			const event = events[this.eventIndex]
-			if (this.loop && (!event || event.time >= this.loop.end - 1e-6)) {
+			const beat = this.metronome ? beats[this.beatIndex] : undefined
+			const next = Math.min(event ? event.time : Infinity, beat ? beat.time : Infinity)
+			if (this.loop && next >= this.loop.end - 1e-6) {
 				// the end of the section: the clock continues from its start at that very moment
 				const wrapAt = this.contextTimeOf(this.loop.end)
 				if (wrapAt > horizon) break
+				if (this.speedTrainer && this.tempoFactor < this.speedTarget - 1e-9) {
+					// one step faster from this repetition on; the notes before keep their tempo
+					this.tempoFactor = Math.min(this.speedTarget, this.tempoFactor + SPEED_STEP)
+					this.onTempoFactor(this.tempoFactor)
+				}
 				this.setAnchor(this.loop.start, wrapAt)
 				this.eventIndex = lowerBound(events, this.loop.start - 1e-6)
+				this.beatIndex = lowerBound(beats, this.loop.start - 1e-6)
 				continue
 			}
-			if (!event) break
-			const when = this.contextTimeOf(event.time)
+			if (next === Infinity) break
+			const when = this.contextTimeOf(next)
 			if (when > horizon) break
-			this.startVoice(event, Math.max(when, this.context.currentTime))
-			this.eventIndex++
+			if (beat && beat.time === next && (!event || beat.time <= event.time)) {
+				this.playClick(Math.max(when, this.context.currentTime), beat.accent)
+				this.beatIndex++
+			} else {
+				this.startVoice(event, Math.max(when, this.context.currentTime))
+				this.eventIndex++
+			}
 		}
 	}
 
@@ -419,10 +568,11 @@ export class ScorePlayer {
 		if (part.isPercussion) {
 			voice = this.drums.play(event.midi, when, event.velocity, destination, duration)
 		} else {
-			const sample = this.resolvedSamples.get(`${part.program}:${event.midi}`)
+			const midi = event.midi + this.pitchShift
+			const sample = this.resolvedSamples.get(`${part.program}:${midi}`)
 			voice = sample
 				? this.playSample(sample, when, duration, event.velocity, destination)
-				: this.playTone(event.midi, when, duration, event.velocity, destination)
+				: this.playTone(midi, when, duration, event.velocity, destination)
 		}
 		voice.start = when
 		this.voices.add(voice)

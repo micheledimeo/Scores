@@ -23,7 +23,7 @@
 					:disabled="!isLoaded || isInitializing"
 					:aria-label="t('scores', 'Play')"
 					:title="t('scores', 'Play') + ' (Space)'"
-					@click="play">
+					@click="startPlayback">
 					<template #icon>
 						<NcLoadingIcon v-if="isInitializing" :size="20" />
 						<Play v-else :size="20" />
@@ -133,6 +133,25 @@
 						@change="updateTempo"
 						@keyup.enter="updateTempo">
 				</label>
+				<NcActions
+					variant="tertiary"
+					:class="{ 'is-on': metronomeOn || countInOn || speedTrainerOn }"
+					:aria-label="t('scores', 'Metronome and practice')"
+					:title="t('scores', 'Metronome and practice')">
+					<template #icon>
+						<Metronome :size="20" />
+					</template>
+					<NcActionCheckbox :model-value="metronomeOn" @update:model-value="setMetronome">
+						{{ t('scores', 'Metronome') }}
+					</NcActionCheckbox>
+					<NcActionCheckbox :model-value="countInOn" @update:model-value="setCountIn">
+						{{ t('scores', 'Count-in before playing') }}
+					</NcActionCheckbox>
+					<NcActionCheckbox :model-value="speedTrainerOn" @update:model-value="setSpeedTrainer">
+						{{ t('scores', 'Faster at each repeat') }}
+					</NcActionCheckbox>
+					<NcActionCaption :name="t('scores', 'With Loop or a section: +5% at each repeat, up to the written tempo')" />
+				</NcActions>
 				<label class="field" for="scores-volume">
 					<span class="field__label field__label--text">{{ t('scores', 'Volume') }}</span>
 					<VolumeHigh class="field__label field__label--icon" :size="20" aria-hidden="true" />
@@ -190,6 +209,9 @@
 						</template>
 						{{ t('scores', 'Down a semitone') }}
 					</NcActionButton>
+					<NcActionCheckbox :model-value="transposeSound" @update:model-value="setTransposeSound">
+						{{ t('scores', 'Transpose the sound too') }}
+					</NcActionCheckbox>
 					<NcActionButton v-if="transpose !== 0" @click="setTranspose(0)">
 						<template #icon>
 							<Restore :size="20" />
@@ -198,6 +220,7 @@
 					</NcActionButton>
 				</NcActions>
 				<NcButton
+					class="view__zoom-button"
 					variant="tertiary"
 					:disabled="!isLoaded"
 					:aria-label="t('scores', 'Zoom out')"
@@ -209,6 +232,7 @@
 				</NcButton>
 				<span class="view__zoom" aria-live="polite">{{ Math.round(zoomLevel * 100) }}%</span>
 				<NcButton
+					class="view__zoom-button"
 					variant="tertiary"
 					:disabled="!isLoaded"
 					:aria-label="t('scores', 'Zoom in')"
@@ -277,6 +301,38 @@
 							<EyeOff v-else :size="18" />
 						</template>
 					</NcButton>
+					<NcButton
+						variant="tertiary"
+						:disabled="!isLoaded || isInitializing"
+						:aria-label="t('scores', 'Starting note: {part}', { part: channel.name || idx + 1 })"
+						:title="t('scores', 'Play the next note of this part')"
+						@click="playStartingNote(idx)">
+						<template #icon>
+							<MusicNoteOutline :size="18" />
+						</template>
+					</NcButton>
+					<NcButton
+						:variant="channel.focus ? 'primary' : 'tertiary'"
+						:disabled="!isLoaded || isInitializing"
+						:aria-label="t('scores', 'My part: {part}', { part: channel.name || idx + 1 })"
+						:aria-pressed="channel.focus ? 'true' : 'false'"
+						:title="channel.focus ? t('scores', 'All parts at the same volume') : t('scores', 'My part: this part in front, the others softer')"
+						@click="toggleFocus(idx)">
+						<template #icon>
+							<AccountMusic :size="18" />
+						</template>
+					</NcButton>
+					<input
+						class="mixer__volume"
+						type="range"
+						min="0"
+						max="100"
+						step="5"
+						:value="channel.volume"
+						:disabled="!isLoaded || isInitializing"
+						:aria-label="t('scores', 'Volume: {part}', { part: channel.name || idx + 1 })"
+						:title="t('scores', 'Volume of this part: {value}%', { value: channel.volume })"
+						@input="setPartVolume(idx, $event.target.value)">
 				</div>
 					<div
 						v-for="(v, vIdx) in channel.voices"
@@ -318,13 +374,21 @@
 								<EyeOff v-else :size="18" />
 							</template>
 						</NcButton>
+						<span class="mixer__spacer" aria-hidden="true" />
+						<span class="mixer__spacer" aria-hidden="true" />
+						<span class="mixer__spacer" aria-hidden="true" />
 					</div>
 				</template>
 			</div>
 		</div>
 
 		<!-- Sheet viewer -->
-		<div class="sheet-viewer">
+		<div
+			class="sheet-viewer"
+			@touchstart="onPinchStart"
+			@touchmove="onPinchMove"
+			@touchend="onPinchEnd"
+			@touchcancel="onPinchEnd">
 			<div v-if="loading" class="loading-spinner">
 				<NcLoadingIcon :size="64" />
 				<p>{{ t('scores', 'Loading score…') }}</p>
@@ -415,7 +479,7 @@ import NcActionSeparator from '@nextcloud/vue/components/NcActionSeparator'
 import { OpenSheetMusicDisplay, TransposeCalculator } from 'opensheetmusicdisplay'
 import { buildTimeline } from '../playback/Timeline.js'
 import { ScorePlayer } from '../playback/ScorePlayer.js'
-import { isMuseScoreFile, convertToMusicXML, convertOnServer, getMuseScoreMajorVersion, ConverterUnavailableError } from '../utils/MuseScoreConverter'
+import { isMuseScoreFile, isGuitarProFile, needsConversion, formatName, convertToMusicXML, convertOnServer, getMuseScoreMajorVersion, ConverterUnavailableError, getCachedConversion, putCachedConversion } from '../utils/MuseScoreConverter'
 import { valveTextsToFingerings } from '../utils/ScoreFixes.js'
 
 import Play from 'vue-material-design-icons/Play.vue'
@@ -441,6 +505,9 @@ import EyeSettingsOutline from 'vue-material-design-icons/EyeSettingsOutline.vue
 import ChevronUp from 'vue-material-design-icons/ChevronUp.vue'
 import ChevronDown from 'vue-material-design-icons/ChevronDown.vue'
 import Restore from 'vue-material-design-icons/Restore.vue'
+import Metronome from 'vue-material-design-icons/Metronome.vue'
+import MusicNoteOutline from 'vue-material-design-icons/MusicNoteOutline.vue'
+import AccountMusic from 'vue-material-design-icons/AccountMusic.vue'
 
 /** Mixer channel states, cycled Play -> Solo -> Mute -> Play */
 const InstrumentState = { PLAY: 'play', SOLO: 'solo', MUTE: 'mute' }
@@ -506,6 +573,9 @@ export default {
 		ChevronUp,
 		ChevronDown,
 		Restore,
+		Metronome,
+		MusicNoteOutline,
+		AccountMusic,
 		Play,
 		Pause,
 		Stop,
@@ -584,6 +654,12 @@ export default {
 		const breaksFromFile = ref(localStorage.getItem('scores_xml_breaks') === '1')
 		// transposition of the notation in semitones (playback keeps the file's pitches)
 		const transpose = ref(0)
+		// practice: metronome, count-in, speed trainer and transposed sound (remembered in this browser)
+		const stored = (key) => { try { return localStorage.getItem(key) === '1' } catch (e) { return false } }
+		const metronomeOn = ref(stored('scores_metronome'))
+		const countInOn = ref(stored('scores_count_in'))
+		const speedTrainerOn = ref(stored('scores_speed_trainer'))
+		const transposeSound = ref(stored('scores_transpose_sound'))
 		const isFullscreen = ref(false)
 		const currentTime = ref(0)
 		const totalDuration = ref(0)
@@ -648,7 +724,17 @@ export default {
 		 * files from MuseScore 4, which webmscore cannot read, are converted on the server. If the
 		 * browser conversion fails anyway, the server is tried too.
 		 */
+		/** Browser conversion, kept on the server so that the next opening skips the converter */
+		const convertInBrowser = async (bytes) => {
+			const xml = await convertToMusicXML(bytes, props.fileName)
+			putCachedConversion(props.fileId, xml)
+			return xml
+		}
+
 		const loadMuseScore = async (bytes) => {
+			if (isGuitarProFile(props.fileName)) {
+				return (await getCachedConversion(props.fileId)) ?? await convertInBrowser(bytes)
+			}
 			const major = await getMuseScoreMajorVersion(bytes, props.fileName)
 			if (major >= 4) {
 				try {
@@ -663,8 +749,10 @@ export default {
 					}
 				}
 			}
+			const cached = await getCachedConversion(props.fileId)
+			if (cached) return cached
 			try {
-				return await convertToMusicXML(bytes, props.fileName)
+				return await convertInBrowser(bytes)
 			} catch (error) {
 				console.warn('[Scores] Browser conversion failed, trying the server', error)
 				return convertOnServer(props.fileId)
@@ -730,7 +818,7 @@ export default {
 				osmdContainer.value.__osmd = instance
 
 				let xmlContent
-				if (isMuseScoreFile(props.fileName)) {
+				if (needsConversion(props.fileName)) {
 					const binary = atob(props.fileContent)
 					const bytes = Uint8Array.from(binary, c => c.charCodeAt(0))
 					xmlContent = await loadMuseScore(bytes)
@@ -809,7 +897,13 @@ export default {
 					onStep: handleStep,
 					onEnd: handleEnd,
 				})
+				// for the tests (Playwright reads the player's state from here)
+				if (osmdContainer.value) osmdContainer.value.__player = player
 				player.setVolume(volume.value / 100)
+				player.setMetronome(metronomeOn.value)
+				player.setSpeedTrainer(speedTrainerOn.value)
+				// the speed trainer made a repeat faster: show the tempo heard
+				player.onTempoFactor = (factor) => { tempo.value = Math.round(scoreTempo.value * factor) }
 				applySection()
 
 				mixerChannels.value = timeline.parts
@@ -819,6 +913,8 @@ export default {
 						name: part.name,
 						state: InstrumentState.PLAY,
 						visible: true,
+						volume: 100,
+						focus: false,
 						// a staff with two or more voices (e.g. two players on one staff): one mixer row each
 						voices: (part.voices ?? []).length > 1
 							? part.voices.map(v => ({ index: v.index, state: InstrumentState.PLAY, visible: true }))
@@ -828,6 +924,7 @@ export default {
 				await player.prepare((done, total) => {
 					if (total) addDebugInfo(`Samples ${done}/${total}`)
 				})
+				if (transposeSound.value && transpose.value) await player.setPitchShift(transpose.value)
 				if (isCleaningUp.value) return
 			} catch (error) {
 				console.error('[Scores] Error initializing playback:', error)
@@ -914,7 +1011,17 @@ export default {
 			isPlaying.value = false
 			stopProgressTracking()
 			resetPosition()
-			if (loopEnabled.value) play()
+			if (loopEnabled.value) {
+				// the whole piece again: the speed trainer makes it a little faster, up to the written tempo
+				const factor = tempoFactor()
+				if (speedTrainerOn.value && factor < 1 - 1e-9) {
+					tempo.value = Math.round(scoreTempo.value * Math.min(1, factor + 0.05))
+					updateTempo()
+				}
+				play()
+			} else {
+				releaseWakeLock()
+			}
 		}
 
 		const updateProgress = () => {
@@ -950,7 +1057,27 @@ export default {
 			await context.resume()
 		}
 
-		const play = async () => {
+		/** Keep the screen on while the music plays (a phone or tablet on the music stand) */
+		let wakeLock = null
+		const acquireWakeLock = async () => {
+			try {
+				if (!navigator.wakeLock || wakeLock || document.visibilityState !== 'visible') return
+				wakeLock = await navigator.wakeLock.request('screen')
+				wakeLock.addEventListener?.('release', () => { wakeLock = null })
+			} catch (error) {
+				wakeLock = null // refused (battery saver, not allowed): not a problem
+			}
+		}
+		const releaseWakeLock = () => {
+			const lock = wakeLock
+			wakeLock = null
+			lock?.release?.().catch(() => {})
+		}
+
+		/** The Play button and the Space bar: with the count-in, if it is on */
+		const startPlayback = () => play({ countIn: countInOn.value })
+
+		const play = async ({ countIn = false } = {}) => {
 			if (!osmd.value || isPlaying.value) return
 			usePlaybackAudioSession()
 			// resume the audio context inside the user's gesture, before anything is awaited
@@ -972,9 +1099,10 @@ export default {
 					player.position = range.startIndex
 					handleStep(range.startIndex)
 				}
-				await player.play()
+				await player.play(undefined, { countIn })
 				isPlaying.value = true
 				startProgressTracking()
+				acquireWakeLock()
 			} catch (error) {
 				console.error('[Scores] Error starting playback:', error)
 				showError(t('scores', 'Failed to start playback'))
@@ -987,11 +1115,12 @@ export default {
 			isPlaying.value = false
 			stopProgressTracking()
 			updateProgress()
+			releaseWakeLock()
 		}
 
 		const togglePlayback = async () => {
 			if (isPlaying.value) pause()
-			else await play()
+			else await startPlayback()
 		}
 
 		const stop = () => {
@@ -1000,6 +1129,7 @@ export default {
 			isPlaying.value = false
 			stopProgressTracking()
 			resetPosition()
+			releaseWakeLock()
 		}
 
 		const toggleLoop = () => {
@@ -1016,7 +1146,7 @@ export default {
 			const soloActive = mixerChannels.value.some(c => c.state === InstrumentState.SOLO)
 			for (const channel of mixerChannels.value) {
 				const audible = soloActive ? channel.state === InstrumentState.SOLO : channel.state !== InstrumentState.MUTE
-				player.setPartGain(channel.index, audible ? 1 : 0)
+				player.setPartGain(channel.index, audible ? (channel.volume ?? 100) / 100 : 0)
 				// voices: a soloed voice silences the other voices of its part
 				const voiceSolo = channel.voices.some(v => v.state === InstrumentState.SOLO)
 				for (const v of channel.voices) {
@@ -1024,6 +1154,60 @@ export default {
 					player.setVoiceGain(channel.index, v.index, voiceAudible ? 1 : 0)
 				}
 			}
+		}
+
+		const remember01 = (key, value) => {
+			try { localStorage.setItem(key, value ? '1' : '0') } catch (e) {}
+		}
+		const setMetronome = (value) => {
+			metronomeOn.value = value
+			remember01('scores_metronome', value)
+			player?.setMetronome(value)
+		}
+		const setCountIn = (value) => {
+			countInOn.value = value
+			remember01('scores_count_in', value)
+		}
+		const setSpeedTrainer = (value) => {
+			speedTrainerOn.value = value
+			remember01('scores_speed_trainer', value)
+			player?.setSpeedTrainer(value)
+		}
+
+		/** Volume of a part (0..100), on top of Solo/Mute */
+		const setPartVolume = (arrayIndex, value) => {
+			const level = Math.max(0, Math.min(100, Number(value) || 0))
+			mixerChannels.value = mixerChannels.value.map((c, i) => i !== arrayIndex ? c : { ...c, volume: level })
+			applyMixer()
+		}
+
+		/** My part: this part at full volume, the others softer; again: all parts the same */
+		const MY_PART_OTHERS = 35
+		const toggleFocus = (arrayIndex) => {
+			const on = !mixerChannels.value[arrayIndex]?.focus
+			mixerChannels.value = mixerChannels.value.map((c, i) => ({
+				...c,
+				focus: on && i === arrayIndex,
+				volume: !on || i === arrayIndex ? 100 : MY_PART_OTHERS,
+			}))
+			applyMixer()
+		}
+
+		/** The next note of a part from the current position, alone (also when the part is muted) */
+		const playStartingNote = async (arrayIndex) => {
+			const channel = mixerChannels.value[arrayIndex]
+			if (!channel) return
+			const unlocking = audioContext.value ? unlockAudio() : null
+			if (!player) await (preparePromise ?? initializePlayback())
+			if (!player) return
+			await (unlocking ?? unlockAudio())
+			await player.playStartingNote(channel.index, player.currentScoreTime)
+		}
+
+		const setTransposeSound = async (value) => {
+			transposeSound.value = value
+			remember01('scores_transpose_sound', value)
+			await player?.setPitchShift(value ? transpose.value : 0)
 		}
 
 		/** Solo, Mute or eye of one voice of a part */
@@ -1128,7 +1312,8 @@ export default {
 		const scoreName = computed(() => (props.fileName || '').replace(/\.(mxml|xml|musicxml|mxl|mscz|mscx)$/i, ''))
 		const formatLabel = computed(() => {
 			const name = (props.fileName || '').toLowerCase()
-			if (/\.msc[zx]$/.test(name)) return 'MuseScore'
+			const converted = formatName(name)
+			if (converted) return converted
 			if (name.endsWith('.mxl')) return t('scores', 'MusicXML, compressed')
 			return 'MusicXML'
 		})
@@ -1400,7 +1585,37 @@ export default {
 			zoomTimer = setTimeout(rerender, isPlaying.value ? 250 : 0)
 		}
 
-		/** Lay the score out again (zoom, parts shown) and put the cursor back on the same note */
+		/**
+		 * Pinch with two fingers: the score is scaled on screen while the fingers move, and laid out
+		 * again at the new zoom when they leave (the browser's own page zoom is kept out of the score).
+		 */
+		let pinch = null
+		const fingerDistance = (touches) => Math.hypot(touches[0].clientX - touches[1].clientX, touches[0].clientY - touches[1].clientY)
+		const onPinchStart = (event) => {
+			if (event.touches.length !== 2 || !osmd.value || !osmdContainer.value) return
+			const box = osmdContainer.value.getBoundingClientRect()
+			const midX = (event.touches[0].clientX + event.touches[1].clientX) / 2 - box.left
+			const midY = (event.touches[0].clientY + event.touches[1].clientY) / 2 - box.top
+			pinch = { distance: fingerDistance(event.touches), zoom: zoomLevel.value, scale: 1 }
+			osmdContainer.value.style.transformOrigin = `${midX}px ${midY}px`
+		}
+		const onPinchMove = (event) => {
+			if (!pinch || event.touches.length !== 2) return
+			event.preventDefault()
+			const ratio = fingerDistance(event.touches) / pinch.distance
+			const target = Math.max(0.5, Math.min(3, pinch.zoom * ratio))
+			pinch.scale = target / pinch.zoom
+			osmdContainer.value.style.transform = `scale(${pinch.scale})`
+		}
+		const onPinchEnd = (event) => {
+			if (!pinch || event.touches.length >= 2) return
+			const { zoom, scale } = pinch
+			pinch = null
+			osmdContainer.value.style.transform = ''
+			osmdContainer.value.style.transformOrigin = ''
+			if (Math.abs(scale - 1) > 0.04) applyZoom(zoom * scale)
+		}
+
 		/** Notes, labels and lines in the theme's text colour on a dark theme; the page stays transparent (the cursor is drawn behind it) */
 		const applyScoreColors = (instance) => {
 			darkScore.value = isDarkTheme()
@@ -1488,6 +1703,7 @@ export default {
 			transpose.value = value
 			osmd.value.Sheet.Transpose = value
 			osmd.value.updateGraphic()
+			if (transposeSound.value) player?.setPitchShift(value)
 			await rerender()
 		}
 		const transposeLabel = computed(() => transpose.value === 0
@@ -1506,6 +1722,7 @@ export default {
 			}, 100)
 		}
 
+		/** Lay the score out again (zoom, parts shown) and put the cursor back on the same note */
 		const rerender = async () => {
 			if (!osmd.value) return
 			// a render blocks the page for a moment: pause the audio around it and go on from the
@@ -1600,10 +1817,13 @@ export default {
 			if (document.visibilityState === 'visible' && audioContext.value?.state === 'suspended' && isPlaying.value) {
 				audioContext.value.resume().catch(() => {})
 			}
+			// the browser drops the wake lock when the page is hidden
+			if (document.visibilityState === 'visible' && isPlaying.value) acquireWakeLock()
 		}
 
 		const cleanup = () => {
 			isCleaningUp.value = true
+			releaseWakeLock()
 			clearTimeout(visibleTimer)
 			clearTimeout(zoomTimer)
 			clearTimeout(sectionDrawTimer)
@@ -1649,6 +1869,21 @@ export default {
 			showLyrics,
 			showChords,
 			setShowLyrics,
+			onPinchStart,
+			onPinchMove,
+			onPinchEnd,
+			metronomeOn,
+			countInOn,
+			speedTrainerOn,
+			transposeSound,
+			setMetronome,
+			setCountIn,
+			setSpeedTrainer,
+			setTransposeSound,
+			setPartVolume,
+			toggleFocus,
+			playStartingNote,
+			startPlayback,
 			toggleVoiceSolo,
 			toggleVoiceMute,
 			toggleVoiceVisible,
@@ -1985,6 +2220,16 @@ export default {
 	color: var(--color-main-text);
 }
 
+.mixer__volume {
+	width: 72px;
+	margin-inline-start: 4px;
+	accent-color: var(--color-primary-element);
+}
+
+.mixer__spacer {
+	display: none;
+}
+
 .mixer__part--voice .mixer__name {
 	padding-inline-start: 12px;
 	border-inline-start: 2px solid var(--color-border-dark);
@@ -2004,6 +2249,8 @@ export default {
 /* ---------------------------------------------------------------- score ----------- */
 
 .sheet-viewer {
+	/* pinch-zoom is handled by the app (onPinch*): the page itself only scrolls */
+	touch-action: pan-x pan-y;
 	flex: 1;
 	min-width: 0;
 	min-height: 0;
@@ -2222,6 +2469,12 @@ export default {
 			grid-row: 3;
 			grid-column: 2 / 4;
 		}
+
+		/* two fingers zoom the score on a phone: the zoom buttons make room for the metronome */
+		.view__zoom-button,
+		.view__zoom {
+			display: none;
+		}
 	}
 
 	.fields {
@@ -2260,7 +2513,7 @@ export default {
 	/* phones: one part per row, icons aligned in a column after the longest name */
 	.mixer {
 		display: grid;
-		grid-template-columns: minmax(0, max-content) auto auto auto;
+		grid-template-columns: minmax(0, 1fr) repeat(5, auto) 56px;
 		justify-content: start;
 		align-items: center;
 		gap: 0;
@@ -2268,6 +2521,15 @@ export default {
 
 	.mixer__part {
 		display: contents;
+	}
+
+	.mixer__spacer {
+		display: block;
+	}
+
+	.mixer__volume {
+		width: 100%;
+		min-width: 0;
 	}
 
 	.sheet-viewer {

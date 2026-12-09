@@ -5,6 +5,18 @@ All notable changes to the Scores app will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.26.0
+
+- Guitar Pro (.gp, .gp3, .gp4, .gp5, .gtp) and Power Tab (.ptb) files, converted in the browser like MuseScore files.
+- Browser conversions (MuseScore 1–3, Guitar Pro) are kept on the server for each user: the next opening is immediate.
+- Metronome clicks while playing and a count-in measure before the start (metronome button next to the BPM).
+- Speed trainer: with Loop or a section, each repeat is 5% faster up to the written tempo.
+- Mixer: volume slider per part, "My part" (one part in front, the others softer) and starting note (the part's next note, also when muted).
+- View options: transpose the sound too.
+- Two-finger zoom on phones and tablets (the zoom buttons are hidden on phones); the screen stays on while playing.
+- Public shares open MuseScore and Guitar Pro files too.
+- Help: new features, Guitar Pro, and an invitation to rate Scores on the App Store.
+
 ## 0.25.3
 
 - The full screen button is always there: where the browser has no full screen for a page element (Safari on iPhone), the score and its playback bar fill the whole window instead (the button or Escape go back).

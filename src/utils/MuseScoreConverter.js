@@ -60,6 +60,25 @@ export function isMuseScoreFile(filename) {
 	return /\.(mscz|mscx)$/i.test(filename)
 }
 
+/** Guitar Pro (.gp, .gp3, .gp4, .gp5, .gtp) and Power Tab (.ptb): webmscore reads them too (.gpx is left out: usually a GPS track) */
+export function isGuitarProFile(filename) {
+	return /\.(gp|gp3|gp4|gp5|gtp|ptb)$/i.test(filename || '')
+}
+
+/** Files converted to MusicXML before display */
+export function needsConversion(filename) {
+	return isMuseScoreFile(filename) || isGuitarProFile(filename)
+}
+
+/** Name of the file format, for the playback bar */
+export function formatName(filename) {
+	const name = (filename || '').toLowerCase()
+	if (/\.msc[zx]$/.test(name)) return 'MuseScore'
+	if (/\.ptb$/.test(name)) return 'Power Tab'
+	if (isGuitarProFile(name)) return 'Guitar Pro'
+	return null
+}
+
 /**
  * Convert MuseScore file to MusicXML string
  *
@@ -74,8 +93,9 @@ export async function convertToMusicXML(fileData, filename) {
 	// Load webmscore module (lazy loading)
 	const mscore = await loadWebMscore()
 
-	// Determine format from extension
-	const format = filename.toLowerCase().endsWith('.mscz') ? 'mscz' : 'mscx'
+	// Determine format from extension (webmscore's input format names are the extensions)
+	const extension = (filename.toLowerCase().match(/\.([a-z0-9]+)$/) || [])[1]
+	const format = isGuitarProFile(filename) ? extension : (extension === 'mscz' ? 'mscz' : 'mscx')
 	console.log(`[MuseScoreConverter] Detected format: ${format}`)
 
 	// Ensure we have Uint8Array
@@ -203,6 +223,30 @@ export async function getMuseScoreMajorVersion(data, filename) {
 
 /** Error raised when the server has no MuseScore to convert a MuseScore 4 file */
 export class ConverterUnavailableError extends Error {}
+
+/** Changes when the browser conversion gives a different result: older cached results are not used */
+export const CONVERSION_VERSION = 'w121.s1'
+
+/**
+ * MusicXML converted earlier in this user's browser and kept on the server, or null.
+ *
+ * @param {number} fileId Nextcloud file id
+ */
+export async function getCachedConversion(fileId) {
+	try {
+		const response = await axios.get(generateUrl('/apps/scores/api/convert/{fileId}/cache', { fileId }), { params: { v: CONVERSION_VERSION } })
+		return typeof response.data?.content === 'string' ? response.data.content : null
+	} catch (error) {
+		return null // not cached (404) or not reachable: convert in the browser
+	}
+}
+
+/** Keep a browser conversion on the server for the next opening (failures don't matter) */
+export function putCachedConversion(fileId, xml) {
+	if (!fileId || typeof xml !== 'string') return
+	axios.put(generateUrl('/apps/scores/api/convert/{fileId}/cache', { fileId }), { v: CONVERSION_VERSION, content: xml })
+		.catch(() => {})
+}
 
 /**
  * Convert a MuseScore file on the server (MuseScore 4 files). Needs a MuseScore program configured

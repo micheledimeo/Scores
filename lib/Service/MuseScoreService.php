@@ -101,6 +101,55 @@ class MuseScoreService {
 		return $xml;
 	}
 
+	/**
+	 * MusicXML converted in a user's browser (MuseScore 1–3, Guitar Pro), kept so that the next
+	 * opening skips the converter. Kept per user (a user could otherwise store a wrong result
+	 * for a file shared with others), per file version (etag) and per converter version.
+	 */
+	public function getBrowserConversion(string $userId, File $file, string $version): ?string {
+		try {
+			return $this->getBrowserCacheFolder()->getFile($this->browserKey($userId, $file, $version))->getContent();
+		} catch (NotFoundException $e) {
+			return null;
+		} catch (\Throwable $e) {
+			$this->logger->warning('Scores: could not read a cached conversion', ['exception' => $e]);
+			return null;
+		}
+	}
+
+	public function putBrowserConversion(string $userId, File $file, string $version, string $xml): void {
+		if (strlen($xml) > self::MAX_INPUT_BYTES || !preg_match('/<score-(partwise|timewise)\b/', substr($xml, 0, 4096))) {
+			throw new \InvalidArgumentException('not_musicxml');
+		}
+		$folder = $this->getBrowserCacheFolder();
+		$key = $this->browserKey($userId, $file, $version);
+		// earlier versions of the same file for this user are no longer needed
+		$prefix = $this->browserPrefix($userId, $file);
+		foreach ($folder->getDirectoryListing() as $old) {
+			if (str_starts_with($old->getName(), $prefix) && $old->getName() !== $key) {
+				$old->delete();
+			}
+		}
+		$folder->newFile($key, $xml);
+	}
+
+	private function browserPrefix(string $userId, File $file): string {
+		return substr(hash('sha256', $userId), 0, 16) . '-' . $file->getId() . '-';
+	}
+
+	private function browserKey(string $userId, File $file, string $version): string {
+		$version = preg_replace('/[^a-z0-9.]/i', '', $version) ?: '0';
+		return $this->browserPrefix($userId, $file) . preg_replace('/[^a-z0-9]/i', '', (string)$file->getEtag()) . '-' . $version . '.musicxml';
+	}
+
+	private function getBrowserCacheFolder(): ISimpleFolder {
+		try {
+			return $this->appData->getFolder('browser-conversions');
+		} catch (NotFoundException $e) {
+			return $this->appData->newFolder('browser-conversions');
+		}
+	}
+
 	private function getCacheFolder(): ISimpleFolder {
 		try {
 			return $this->appData->getFolder('musescore');

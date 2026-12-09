@@ -348,20 +348,25 @@
 							<p>{{ t('scores', 'When two or more voices share a staff (for example two players written on one staff), the mixer shows a row for each voice under its part, with its own Solo, Mute and eye buttons: you can hear or read just one voice.') }}</p>
 
 							<p>{{ t('scores', 'Click a measure in the score to start playing from there. To practise one passage, press the Section button, then click its first and last measure: the passage is highlighted and repeated until you stop. Press Escape or the button again to clear it.') }}</p>
+							<p>{{ t('scores', 'The metronome button next to the BPM field turns on the metronome clicks, a measure of clicks before the music starts, and a speed trainer: with Loop or a section, each repeat is 5% faster until the written tempo.') }}</p>
+							<p>{{ t('scores', 'In the mixer, the note button plays the next note of a part, to find your starting note, also when the part is muted. The person button puts a part in front (the others softer) and the slider sets each part\'s volume.') }}</p>
 
 							<h4>{{ t('scores', 'Navigation and Viewing') }}</h4>
 							<p>{{ t('scores', 'Use the arrow keys to move through your score: left and right jump between measures, up and down zoom in and out. The zoom and full screen buttons are on the right of the playback bar.') }}</p>
+							<p>{{ t('scores', 'While the music plays the screen stays on. On a phone or tablet, zoom the score with two fingers.') }}</p>
 
 							<p>{{ t('scores', 'Mark a score as a favorite with the star button next to its name. The star beside the search box then shows only your favorites; press it again to show everything.') }}</p>
 
 							<p>{{ t('scores', 'With a dark Nextcloud theme the score is drawn in light colours on a dark background. The eye button on the right of the playback bar opens the view options: the whole score on a single line that scrolls sideways, line breaks where the file has them, lyrics and chord symbols on or off, and transposition of the notation by semitones (what you hear does not change, useful to read a concert-pitch score on a B♭ or E♭ instrument).') }}</p>
+							<p>{{ t('scores', 'In the view options, turn on Transpose the sound too to hear the transposed notes as well.') }}</p>
 
 							<h4>{{ t('scores', 'Organizing Your Music') }}</h4>
-							<p>{{ t('scores', 'The sidebar search box lets you quickly find any score by name. Just start typing and the list will filter in real-time. To add new scores to your library, use the Nextcloud Files app to upload MusicXML or MuseScore files. The app automatically detects and adds them to your library. You can organize your scores into folders and they will appear in the sidebar organized by those folders.') }}</p>
+							<p>{{ t('scores', 'The sidebar search box lets you quickly find any score by name. Just start typing and the list will filter in real-time. To add new scores to your library, use the Nextcloud Files app to upload MusicXML, MuseScore or Guitar Pro files. The app automatically detects and adds them to your library. You can organize your scores into folders and they will appear in the sidebar organized by those folders.') }}</p>
 
 							<h4>{{ t('scores', 'File Format Notes') }}</h4>
 							<p>{{ t('scores', 'MuseScore files (.mscz and .mscx) are converted to MusicXML in your browser when you open them, and play back like MusicXML files. The first MuseScore file you open takes a few seconds longer while the converter loads.') }}</p>
 							<p>{{ t('scores', 'Files saved with MuseScore 4 are converted on the server instead: this needs MuseScore installed there by your administrator. Without it, export the score from MuseScore as MusicXML.') }}</p>
+							<p>{{ t('scores', 'Guitar Pro files (.gp, .gp3, .gp4, .gp5, .gtp) and Power Tab files (.ptb) are converted in the browser in the same way. After the first opening the converted score is kept on the server, so it opens at once the next time.') }}</p>
 						</div>
 
 						<div class="readme-section">
@@ -370,7 +375,16 @@
 								<li><strong>MusicXML</strong> (.xml, .musicxml, .mxml) - {{ t('scores', 'Full playback support') }}</li>
 								<li><strong>MusicXML Compressed</strong> (.mxl) - {{ t('scores', 'Full playback support') }}</li>
 								<li><strong>MuseScore</strong> (.mscz, .mscx) - {{ t('scores', 'Automatic conversion, full playback') }}</li>
+								<li><strong>Guitar Pro</strong> (.gp, .gp3, .gp4, .gp5, .gtp), <strong>Power Tab</strong> (.ptb) - {{ t('scores', 'Automatic conversion, full playback') }}</li>
 							</ul>
+						</div>
+
+						<div class="readme-section readme-rate">
+							<h3>{{ t('scores', 'Do you like Scores?') }}</h3>
+							<p>{{ t('scores', 'If Scores is useful to you or your ensemble, please rate it on the Nextcloud App Store: a few stars and a comment help other musicians find it.') }}</p>
+							<p>
+								<a href="https://apps.nextcloud.com/apps/scores" target="_blank" rel="noopener noreferrer">★ {{ t('scores', 'Rate Scores on the App Store') }}</a>
+							</p>
 						</div>
 
 						<div class="readme-section">
@@ -637,13 +651,13 @@ export default {
 			// Remove common music file extensions
 			// IMPORTANTE: mxml è l'estensione principale per MusicXML non compresso
 			if (!filename) return ''
-			return filename.toString().replace(/\.(mxml|xml|musicxml|mxl|mei|gp|gpx|gp3|gp4|gp5|mscz|mscx)$/i, '')
+			return filename.toString().replace(/\.(mxml|xml|musicxml|mxl|mei|gp|gpx|gp3|gp4|gp5|gtp|ptb|mscz|mscx)$/i, '')
 		}
 
 		// Check if file is a MuseScore file
 		const isMuseScoreFile = (filename) => {
 			if (!filename) return false
-			return /\.(mscz|mscx)$/i.test(filename)
+			return /\.(mscz|mscx|gp|gp3|gp4|gp5|gtp|ptb)$/i.test(filename)
 		}
 
 		// Format filename for display in sidebar

@@ -29,7 +29,7 @@ class ApiController extends Controller {
 	/**
 	 * Supported extensions (MuseScore files are converted client-side via webmscore)
 	 */
-	private const SUPPORTED_EXTENSIONS = ['mxml', 'xml', 'musicxml', 'mxl', 'mscz', 'mscx'];
+	private const SUPPORTED_EXTENSIONS = ['mxml', 'xml', 'musicxml', 'mxl', 'mscz', 'mscx', 'gp', 'gp3', 'gp4', 'gp5', 'gtp', 'ptb'];
 
 	public function __construct(
 		string $appName,
@@ -107,6 +107,51 @@ class ApiController extends Controller {
 		} catch (\Exception $e) {
 			$this->logger->error('Error in convertMuseScore: ' . $e->getMessage(), ['app' => $this->appName, 'exception' => $e]);
 			return new DataResponse(['error' => 'conversion_failed'], Http::STATUS_INTERNAL_SERVER_ERROR);
+		}
+	}
+
+	/** MusicXML converted earlier in this user's browser for this file, if any */
+	#[NoAdminRequired]
+	public function getCachedConversion(int $fileId, string $v = ''): DataResponse {
+		$file = $this->userFile($fileId);
+		if ($file === null) {
+			return new DataResponse(['error' => 'File not found'], Http::STATUS_NOT_FOUND);
+		}
+		$xml = $this->museScore->getBrowserConversion($this->userId, $file, $v);
+		if ($xml === null) {
+			return new DataResponse(['error' => 'not_cached'], Http::STATUS_NOT_FOUND);
+		}
+		return new DataResponse(['content' => $xml]);
+	}
+
+	/** Keep the MusicXML the browser converted, for the next opening */
+	#[NoAdminRequired]
+	public function putCachedConversion(int $fileId, string $v = '', string $content = ''): DataResponse {
+		$file = $this->userFile($fileId);
+		if ($file === null) {
+			return new DataResponse(['error' => 'File not found'], Http::STATUS_NOT_FOUND);
+		}
+		try {
+			$this->museScore->putBrowserConversion($this->userId, $file, $v, $content);
+			return new DataResponse(['ok' => true]);
+		} catch (\InvalidArgumentException $e) {
+			return new DataResponse(['error' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
+		} catch (\Throwable $e) {
+			$this->logger->warning('Scores: could not cache a conversion', ['exception' => $e]);
+			return new DataResponse(['error' => 'cache_failed'], Http::STATUS_INTERNAL_SERVER_ERROR);
+		}
+	}
+
+	/** A file of the current user (also shared with them), or null */
+	private function userFile(int $fileId): ?File {
+		if ($this->userId === null || $fileId <= 0) {
+			return null;
+		}
+		try {
+			$file = $this->rootFolder->getUserFolder($this->userId)->getFirstNodeById($fileId);
+			return $file instanceof File ? $file : null;
+		} catch (\Throwable $e) {
+			return null;
 		}
 	}
 

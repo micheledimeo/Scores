@@ -123,6 +123,7 @@ export function buildTimeline(sheet, iterator) {
 	let visitId = 0
 	let rampVisit = -1
 	let visitPointers = null // per staff: index of the next dynamic event in the measure
+	const visits = [] // every pass through a measure, in playing order: for the metronome's beats
 	const it = iterator
 
 	let guard = 0
@@ -137,6 +138,7 @@ export function buildTimeline(sheet, iterator) {
 			visitMeasure = measureIndex
 			visitId++
 			visitPointers = new Map()
+			visits.push({ startWhole: enrolled - relative, measure })
 		}
 
 		// ---- tempo -------------------------------------------------------------------------
@@ -317,6 +319,8 @@ export function buildTimeline(sheet, iterator) {
 		return s.time + (whole - s.enrolled) * wholeSeconds(s.qpm) * stretch
 	}
 
+	const beats = collectBeats(visits, secondsAt)
+
 	const events = []
 	for (const n of pending) {
 		const start = secondsAt(n.startWhole)
@@ -353,10 +357,40 @@ export function buildTimeline(sheet, iterator) {
 	// drop helper fields not needed at playback
 	const cleanSteps = steps.map(s => ({ time: s.time, enrolled: s.enrolled, measureIndex: s.measureIndex, qpm: s.qpm }))
 
-	return { steps: cleanSteps, events, parts, initialQpm, duration }
+	return { steps: cleanSteps, events, parts, initialQpm, duration, beats }
 }
 
 /* ------------------------------------------------------------------------------------------ */
+
+/**
+ * Metronome beats in playing order: { time (score seconds), accent (first beat of the measure),
+ * count (beats in the measure) }. Compound meters (6/8, 9/8, 12/8) beat dotted quarters; a
+ * shorter first measure is a pickup, whose beats are counted from the end of the measure.
+ */
+function collectBeats(visits, secondsAt) {
+	const beats = []
+	visits.forEach((visit, i) => {
+		const signature = visit.measure?.ActiveTimeSignature
+		const numerator = signature?.Numerator > 0 ? signature.Numerator : 4
+		const denominator = signature?.Denominator > 0 ? signature.Denominator : 4
+		const compound = denominator >= 8 && numerator > 3 && numerator % 3 === 0
+		const beat = compound ? 3 / denominator : 1 / denominator
+		const count = compound ? numerator / 3 : numerator
+		const nominal = beat * count
+		const next = visits[i + 1]
+		const written = real(visit.measure?.Duration) || nominal
+		const length = next ? Math.min(next.startWhole - visit.startWhole, written) : written
+		if (!(length > 1e-9)) return
+		// a short first measure (pickup): its beats are the last ones of a full measure
+		const offset = i === 0 && length < nominal - 1e-9 ? nominal - length : 0
+		for (let k = 0; k < count; k++) {
+			const at = k * beat - offset
+			if (at < -1e-9 || at >= length - 1e-9) continue
+			beats.push({ time: secondsAt(visit.startWhole + at), accent: k === 0, count })
+		}
+	})
+	return beats
+}
 
 function stepAt(steps, whole) {
 	let found = steps[0]

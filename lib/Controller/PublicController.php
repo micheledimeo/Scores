@@ -22,7 +22,8 @@ use Psr\Log\LoggerInterface;
 
 class PublicController extends Controller {
 	/** Formats that can be rendered in a public share (no client-side MuseScore conversion here) */
-	private const SUPPORTED_EXTENSIONS = ['mxml', 'xml', 'musicxml', 'mxl'];
+	// MuseScore 1–3 and Guitar Pro files are converted in the visitor's browser (MuseScore 4 needs a login)
+	private const SUPPORTED_EXTENSIONS = ['mxml', 'xml', 'musicxml', 'mxl', 'mscz', 'mscx', 'gp', 'gp3', 'gp4', 'gp5', 'gtp', 'ptb'];
 
 	/** Security: prevent memory exhaustion from large files */
 	private const MAX_FILE_SIZE = 50 * 1024 * 1024;
@@ -82,7 +83,11 @@ class PublicController extends Controller {
 			$csp->addAllowedConnectDomain('https://gleitz.github.io');
 			$csp->addAllowedMediaDomain('https://gleitz.github.io');
 			$csp->addAllowedMediaDomain('blob:');
-			$csp->addAllowedScriptDomain("'unsafe-eval'"); // Required for OSMD
+			$csp->addAllowedScriptDomain("'unsafe-eval'"); // Required for OSMD and webmscore
+			// MuseScore and Guitar Pro conversion: webmscore from jsdelivr, in blob: workers
+			$csp->addAllowedConnectDomain('https://cdn.jsdelivr.net');
+			$csp->addAllowedWorkerSrcDomain("'self'");
+			$csp->addAllowedWorkerSrcDomain('blob:');
 
 			$response->setContentSecurityPolicy($csp);
 
