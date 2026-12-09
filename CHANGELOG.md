@@ -5,10 +5,6 @@ All notable changes to the Scores app will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## 0.26.1
-
-- Eight new App Store screenshots of the current version: library and favorites, mixer with voices and part volumes, metronome and practice menu, dark theme with view options, single line, transposition, and two on a phone (mixer, full screen).
-
 ## 0.26.0
 
 - Guitar Pro (.gp, .gp3, .gp4, .gp5, .gtp) and Power Tab (.ptb) files, converted in the browser like MuseScore files.
@@ -20,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Two-finger zoom on phones and tablets (the zoom buttons are hidden on phones); the screen stays on while playing.
 - Public shares open MuseScore and Guitar Pro files too.
 - Help: new features, Guitar Pro, and an invitation to rate Scores on the App Store.
+- Eight new App Store screenshots: library and favorites, mixer with voices and part volumes, metronome and practice menu, dark theme with view options, single line, transposition, and two on a phone (mixer, full screen).
 
 ## 0.25.3
 

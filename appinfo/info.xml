@@ -107,7 +107,7 @@ I file MuseScore, Guitar Pro e Power Tab vengono convertiti in MusicXML nel brow
 Il browser scarica i campioni degli strumenti da `gleitz.github.io` (le soundfont pubbliche MIDI.js su GitHub Pages) e il convertitore per MuseScore e Guitar Pro (webmscore) da `cdn.jsdelivr.net`. Nessun contenuto delle partiture esce dal tuo Nextcloud: si richiedono solo i nomi di questi file pubblici.
 ]]></description>
 
-  <version>0.26.1</version>
+  <version>0.26.0</version>
   <licence>agpl</licence>
   <author mail="micheledimeo@gmail.com">Michele</author>
   <namespace>Scores</namespace>
